@@ -10,11 +10,16 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
+import com.mobiusmuse.innerorbit.position.DisplayConfiguration
+import com.mobiusmuse.innerorbit.position.IslandPosition
+import com.mobiusmuse.innerorbit.position.PositionRestoration
 import kotlin.math.roundToInt
 
 /** Owns exactly one pill-sized window, never a screen-sized touch interceptor. */
 internal class IslandWindowController(
     serviceContext: Context,
+    initialPosition: IslandPosition?,
+    private val onSettled: (IslandPosition) -> Unit,
     private val onFailure: (RuntimeException) -> Unit,
 ) : IslandView.DragListener {
     private val context = if (Build.VERSION.SDK_INT >= 30) {
@@ -31,7 +36,9 @@ internal class IslandWindowController(
     private var dragOrigin: IslandGeometry.Placement? = null
     private var pendingDrag: IslandGeometry.Placement? = null
     private var frameScheduled = false
-    private var preferredEdge = IslandGeometry.Edge.RIGHT
+    private var preferredEdge = initialPosition?.preferredEdge ?: IslandGeometry.Edge.RIGHT
+    private var anchor = initialPosition
+    private lateinit var displayConfiguration: DisplayConfiguration
     private val dragFrame = Runnable {
         frameScheduled = false
         val pending = pendingDrag
@@ -42,7 +49,7 @@ internal class IslandWindowController(
     fun show() {
         if (view != null) return
         val island = IslandView(context).apply { dragListener = this@IslandWindowController }
-        val layout = createLayout(island, null)
+        val layout = createLayout(island)
         manager.addView(island, layout)
         view = island
         params = layout
@@ -52,9 +59,8 @@ internal class IslandWindowController(
         val island = view ?: return
         island.cancelGesture() // Cancel in the old coordinate frame before remeasuring.
         cancelFrame()
-        val old = currentPosition()
         island.refreshTypography()
-        val layout = createLayout(island, old)
+        val layout = createLayout(island)
         manager.updateViewLayout(island, layout)
         params = layout
     }
@@ -80,6 +86,10 @@ internal class IslandWindowController(
         preferredEdge = IslandGeometry.nearestEdge(safe, latest)
         applyPosition(IslandGeometry.snap(safe, latest, preferredEdge, margin))
         dragOrigin = null
+        val position = currentPosition() ?: return // Failure may have stopped/detached the window.
+        anchor = IslandPosition(position.x, position.y, preferredEdge,
+            displayConfiguration, position.width, position.height)
+        onSettled(checkNotNull(anchor))
     }
 
     override fun onCancel() {
@@ -113,19 +123,17 @@ internal class IslandWindowController(
         }
     }
 
-    private fun createLayout(island: IslandView, previous: IslandGeometry.Placement?): WindowManager.LayoutParams {
+    private fun createLayout(island: IslandView): WindowManager.LayoutParams {
         val bounds = safeBounds()
         safe = IslandGeometry.SafeArea(bounds.left, bounds.top, bounds.right, bounds.bottom)
         island.measure(
             View.MeasureSpec.makeMeasureSpec((bounds.width() - 2 * margin).coerceAtLeast(1), View.MeasureSpec.AT_MOST),
             View.MeasureSpec.makeMeasureSpec((bounds.height() - 2 * margin).coerceAtLeast(1), View.MeasureSpec.AT_MOST),
         )
-        val placement = if (previous == null) {
-            IslandGeometry.topRight(safe, island.measuredWidth, island.measuredHeight, margin)
-        } else {
-            IslandGeometry.snap(safe,
-                previous.copy(width = island.measuredWidth, height = island.measuredHeight), preferredEdge, margin)
-        }
+        displayConfiguration = currentDisplayConfiguration()
+        val placement = PositionRestoration.restore(
+            anchor, displayConfiguration, island.measuredWidth, island.measuredHeight, margin,
+        )
         return WindowManager.LayoutParams(
             placement.width, placement.height,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -144,6 +152,19 @@ internal class IslandWindowController(
             }
             setTitle("Inner Orbit island")
         }
+    }
+
+    private fun currentDisplayConfiguration(): DisplayConfiguration {
+        @Suppress("DEPRECATION")
+        val rotation = manager.defaultDisplay.rotation
+        if (Build.VERSION.SDK_INT >= 30) {
+            val bounds = manager.currentWindowMetrics.bounds
+            return DisplayConfiguration(bounds.width(), bounds.height(), rotation,
+                context.resources.displayMetrics.densityDpi, safe)
+        }
+        @Suppress("DEPRECATION")
+        val metrics = android.util.DisplayMetrics().also { manager.defaultDisplay.getRealMetrics(it) }
+        return DisplayConfiguration(metrics.widthPixels, metrics.heightPixels, rotation, metrics.densityDpi, safe)
     }
 
     private fun safeBounds(): Rect {

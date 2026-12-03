@@ -13,10 +13,10 @@ pass-through gate also passed by founder report: immediately outside the rectang
 window registers; keys underneath (including transparent rounded corners inside
 that rectangle) can be intercepted. This is founder evidence, not an agent device test.
 
-M2 commit (a) adds touch-slop-classified dragging, bounded to the safe display area,
-and horizontal edge snapping on release. Taps and long presses remain inert.
-Position persistence is not yet in this commit; disable/re-enable starts top-right.
-No M2 device acceptance is claimed.
+M2 adds touch-slop-classified dragging, safe-area clamping and horizontal edge snap.
+Taps and long presses remain inert. Preferences DataStore stores settled position,
+preferred edge and display configuration; display recovery preserves a relative
+vertical anchor. Disabling never erases position. No M2 device acceptance is claimed.
 
 The bounded `TYPE_APPLICATION_OVERLAY` window remains pill-sized, never a full-screen
 touch layer, with no extra hit padding or keyboard focus. Service startup/disable
@@ -59,3 +59,12 @@ Actions**; the integration cannot inspect its administrative settings.
 M2 commit (a) adds eight gesture-classification JVM tests to the 16 M1 tests.
 These are not instrumentation or physical-device tests. Packaged permissions are checked
 in CI. M3+ work is deliberately not implemented.
+
+## M2 dependencies
+
+Preferences DataStore 1.1.7 and Kotlin Coroutines Android 1.10.2 implement only the
+approved M2 position persistence/asynchronous I/O. There is no content repository,
+rotation timer, network permission or extra UI framework. Writes happen on release,
+not per drag frame. The existing fresh-runner debug signing limitation means an
+uninstall between APK builds erases the saved position; test restoration within
+the same installation. Stable signing remains required before user-created content.

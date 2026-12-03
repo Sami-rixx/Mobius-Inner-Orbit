@@ -12,9 +12,21 @@ import android.util.Log
 import android.view.WindowManager
 import com.mobiusmuse.innerorbit.R
 import com.mobiusmuse.innerorbit.notification.OrbitNotification
+import com.mobiusmuse.innerorbit.position.PositionPersistence
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
 
 class OverlayService : Service() {
     private var controller: IslandWindowController? = null
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var attachment: Job? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var watchingPermission = false
     private val permissionWatcher = AppOpsManager.OnOpChangedListener { operation, changedPackage ->
@@ -54,12 +66,9 @@ class OverlayService : Service() {
                 fail(getString(R.string.overlay_permission_missing))
                 return START_NOT_STICKY
             }
-            if (controller == null) controller = IslandWindowController(this) { error ->
-                fail(getString(R.string.overlay_failed), error)
+            if (controller == null && attachment?.isActive != true) {
+                attachment = serviceScope.launch { attachIsland() }
             }
-            controller?.show()
-            OverlayRuntime.publish(OverlayRuntime.Phase.ON)
-            Log.i(TAG, "Static island attached; foreground service active")
         } catch (error: SecurityException) {
             fail(getString(R.string.overlay_failed), error)
         } catch (error: WindowManager.BadTokenException) {
@@ -70,6 +79,28 @@ class OverlayService : Service() {
             fail(getString(R.string.overlay_failed), error)
         }
         return START_NOT_STICKY
+    }
+
+    private suspend fun attachIsland() {
+        try {
+            val saved = PositionPersistence.load(applicationContext)
+            currentCoroutineContext().ensureActive()
+            if (!Settings.canDrawOverlays(this)) {
+                fail(getString(R.string.overlay_permission_missing))
+                return
+            }
+            controller = IslandWindowController(this, saved,
+                onSettled = { PositionPersistence.save(applicationContext, it) },
+                onFailure = { fail(getString(R.string.overlay_failed), it) },
+            )
+            controller?.show()
+            OverlayRuntime.publish(OverlayRuntime.Phase.ON)
+            Log.i(TAG, "Island attached; foreground service active")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: RuntimeException) {
+            fail(getString(R.string.overlay_failed), error)
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -91,6 +122,8 @@ class OverlayService : Service() {
     }
 
     private fun disable(error: String? = null) {
+        attachment?.cancel()
+        attachment = null
         controller?.remove()
         controller = null
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -99,6 +132,8 @@ class OverlayService : Service() {
     }
 
     override fun onDestroy() {
+        serviceScope.cancel() // Does not cancel application-scoped position writes.
+        attachment = null
         if (watchingPermission) {
             try {
                 getSystemService(AppOpsManager::class.java).stopWatchingMode(permissionWatcher)
