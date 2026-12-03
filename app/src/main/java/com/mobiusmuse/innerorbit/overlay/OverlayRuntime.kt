@@ -8,6 +8,15 @@ object OverlayRuntime {
         private set
     var error: String? = null
         private set
+    internal var presentationState = IslandPresentation.State.COLLAPSED
+        private set
+    internal val rotationBlocked get() = phase != Phase.ON || presentationState != IslandPresentation.State.COLLAPSED
+    internal var collapseForNavigation: (() -> Unit)? = null
+
+    internal fun publishPresentation(state: IslandPresentation.State) {
+        presentationState = state
+    }
+
     private val listeners = mutableSetOf<() -> Unit>()
 
     fun observe(listener: () -> Unit) { listeners.add(listener) }
@@ -16,6 +25,7 @@ object OverlayRuntime {
     fun publish(phase: Phase, error: String? = null) {
         this.phase = phase
         this.error = error
+        if (phase == Phase.OFF) presentationState = IslandPresentation.State.COLLAPSED
         listeners.toList().forEach { it() }
     }
 }

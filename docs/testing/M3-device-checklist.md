@@ -37,3 +37,49 @@ orientation, navigation mode and observations. Test over Chrome, WhatsApp and Te
 
 Detailed gesture arbitration/navigation/persistence checks will accompany commit (b).
 M3 is not device accepted until the founder reports those final-APK results.
+
+## Gesture arbitration and movement
+
+- [ ] Short tap/sub-slop jitter expands the pill; intentional collapsed drag never
+      expands on release, even if the finger returns to its starting point.
+- [ ] Downward dragging of the collapsed pill still drags (not a collapse gesture).
+- [ ] On expanded card, predominantly downward movement is reserved for swipe-down:
+      at least max(32 dp, 3 × touch slop) downward travel on release collapses.
+- [ ] An incomplete/down-then-returned swipe leaves the card expanded and unmoved.
+- [ ] Expanded horizontal/upward/other diagonal drags move and snap; a gesture first
+      classified as drag cannot change into a collapse swipe when direction changes.
+- [ ] Drag starting on Collapse moves rather than activating the button. Tap needs
+      DOWN and UP within the button. Holding it does nothing (no repeat click).
+- [ ] Cancel/multi-touch followed by a new tap or drag has no stale action/origin.
+- [ ] Touches beginning during the animation cannot become a stray expand/drag at UP.
+- [ ] Long-press both surfaces: no menu, Workshop, vibration or content action.
+
+## Lifecycle, navigation and storage
+
+- [ ] Tap outside the expanded rectangular window: underlying key/app receives the
+      tap and the island collapses, without an invisible outside-tap interceptor.
+- [ ] Home/Recents: verify collapse on this firmware's system-dialog-close broadcast.
+- [ ] Screen off/on: return collapsed; no delayed animation callback restores card.
+- [ ] Reopen Inner Orbit's control screen (launcher or notification): collapsed.
+- [ ] Rotate or change display configuration mid-transition: collapsed safely.
+- [ ] Drag expanded card, release, collapse, disable/re-enable: collapsed-size position
+      restores. Temporary card dimensions are never written to DataStore.
+- [ ] Expand near bottom, then collapse without moving: exact previous pill position
+      restored, not the card's temporary upward clamp. Repeat to detect drift.
+- [ ] Drag collapsed pill, then screen off/reopen shell: latest saved position remains.
+- [ ] Rapid collapse/expand/outside-touch/disable sequences leave one or zero windows
+      as expected; service and notification controls remain accepted M1 behavior.
+- [ ] Font/display scaling: full thought, label and Collapse button remain readable
+      and usable within the compact height; record clipping rather than assuming fit.
+
+Navigation is privacy-preserving: ACTION_OUTSIDE on the existing bounded window,
+screen-off, reopening the shell, configuration changes, and system-dialog-close
+broadcasts when supplied by Android. There is no app monitoring, usage permission,
+accessibility service or full-screen window. If an app is switched without any of
+these signals (e.g. a hardware shortcut or OEM-specific navigation), immediate
+collapse is not guaranteed. Record actual RS4 behavior; do not work around security
+or silently add foreground-app inspection.
+
+Use one installed final APK for persistence tests. Different fresh-runner debug
+keys can require uninstalling, which intentionally clears DataStore and grants.
+M4+ remains blocked; no rotation timer currently exists to run while expanded.

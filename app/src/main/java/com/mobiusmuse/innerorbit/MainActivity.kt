@@ -66,6 +66,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        OverlayRuntime.collapseForNavigation?.invoke()
         if (!Settings.canDrawOverlays(this) && OverlayRuntime.phase != OverlayRuntime.Phase.OFF) {
             stopService(Intent(this, OverlayService::class.java))
         }

@@ -3,6 +3,10 @@ package com.mobiusmuse.innerorbit.overlay
 import android.app.AppOpsManager
 import android.app.Service
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import android.os.Build
 import android.content.res.Configuration
 import android.os.Handler
 import android.os.IBinder
@@ -29,6 +33,14 @@ class OverlayService : Service() {
     private var attachment: Job? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var watchingPermission = false
+    private var navigationReceiverRegistered = false
+    private val navigationReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_OFF || intent?.action == Intent.ACTION_CLOSE_SYSTEM_DIALOGS) {
+                controller?.collapseImmediately()
+            }
+        }
+    }
     private val permissionWatcher = AppOpsManager.OnOpChangedListener { operation, changedPackage ->
         if (operation == AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW && changedPackage == packageName) {
             mainHandler.post {
@@ -41,6 +53,14 @@ class OverlayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        OverlayRuntime.collapseForNavigation = { controller?.collapseImmediately() }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
+        }
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(navigationReceiver, filter, RECEIVER_NOT_EXPORTED)
+        else registerReceiver(navigationReceiver, filter)
+        navigationReceiverRegistered = true
         try {
             getSystemService(AppOpsManager::class.java).startWatchingMode(
                 AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, packageName, permissionWatcher,
@@ -92,6 +112,7 @@ class OverlayService : Service() {
             controller = IslandWindowController(this, saved,
                 onSettled = { PositionPersistence.save(applicationContext, it) },
                 onFailure = { fail(getString(R.string.overlay_failed), it) },
+                onPresentation = { OverlayRuntime.publishPresentation(it) },
             )
             controller?.show()
             OverlayRuntime.publish(OverlayRuntime.Phase.ON)
@@ -122,6 +143,7 @@ class OverlayService : Service() {
     }
 
     private fun disable(error: String? = null) {
+        OverlayRuntime.collapseForNavigation = null
         attachment?.cancel()
         attachment = null
         controller?.remove()
@@ -132,6 +154,11 @@ class OverlayService : Service() {
     }
 
     override fun onDestroy() {
+        OverlayRuntime.collapseForNavigation = null
+        if (navigationReceiverRegistered) {
+            unregisterReceiver(navigationReceiver)
+            navigationReceiverRegistered = false
+        }
         serviceScope.cancel() // Does not cancel application-scoped position writes.
         attachment = null
         if (watchingPermission) {

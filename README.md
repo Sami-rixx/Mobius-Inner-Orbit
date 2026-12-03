@@ -13,15 +13,15 @@ pass-through gate also passed by founder report: immediately outside the rectang
 window registers; keys underneath (including transparent rounded corners inside
 that rectangle) can be intercepted. This is founder evidence, not an agent device test.
 
-M2 adds touch-slop-classified dragging, safe-area clamping and horizontal edge snap.
-Taps and long presses remain inert. Preferences DataStore stores settled position,
-preferred edge and display configuration; display recovery preserves a relative
-vertical anchor. Disabling never erases position. No M2 device acceptance is claimed.
+M2 is accepted based on founder RS4 results: smooth/slop-classified drag, safe snap,
+persistence/restart/rotation, adjacent-key pass-through and intact M1 flows. Preferences
+DataStore stores settled collapsed position and display configuration. No M3 device
+acceptance is claimed.
 
 The bounded `TYPE_APPLICATION_OVERLAY` window remains pill-sized, never a full-screen
 touch layer, with no extra hit padding or keyboard focus. Service startup/disable
 and notification behavior remain M1. `START_NOT_STICKY` still requires manual
-re-enable after process loss. No expansion, content engine, rotation or Workshop.
+re-enable after process loss. M3 adds expansion only; no content engine, rotation or Workshop.
 
 ## Build and delivery
 
@@ -62,7 +62,7 @@ The suite contains 64 JVM tests for gesture classification, coordinate clamping,
 edge selection, display restoration, process-local runtime state and real temporary-
 file DataStore round trips/corruption recovery. These are not instrumentation or
 physical-device tests. CI checks packaged permissions and requires all five JVM
-suites with at least 64 tests, zero failures, errors or skips. M3+ is not implemented.
+suites with at least 64 tests, zero failures, errors or skips. M4+ is not implemented.
 
 ## M2 dependencies
 
@@ -73,11 +73,26 @@ not per drag frame. The existing fresh-runner debug signing limitation means an
 uninstall between APK builds erases the saved position; test restoration within
 the same installation. Stable signing remains required before user-created content.
 
-## M3 in progress
+## M3 — expand/collapse prototype
 
-M2 is accepted by founder report on the RS4, including smooth drag, tap/slop
-classification, safe edge snap, persistence/rotation, adjacent-key pass-through
-and intact M1 flows. Commit (a) adds expanded layout and dynamic window resize
-infrastructure only; expand/collapse gesture wiring follows in commit (b).
-The full static thought remains `I am becoming.`; `Inner Orbit · Prototype` is a
-static display label, not an M4 collection/repository. No M3 device acceptance.
+Tap the collapsed pill to expand; tap Collapse or swipe down on the expanded card
+to collapse. Native text/control children show the full static `I am becoming.` and
+`Inner Orbit · Prototype`, a display-only collection label, not an M4 repository.
+The card is normally 280 × 156 dp, safe-area constrained, never over 180 dp tall.
+The same window resizes over 270 ms with restrained easing and no overshoot; there
+is no preallocated full-screen or expanded-size collapsed touch window.
+
+Collapsed dragging remains M2. In expanded mode, predominantly downward initial
+movement selects swipe-collapse; other movement selects drag. Long press does
+nothing. Presentation is process-local, never persisted. Outside-touch observation
+on this small window collapses without consuming the underlying app's gesture;
+screen off, reopening the shell, configuration changes and system-dialog-close
+broadcasts also reset to collapsed. App switches without an observable navigation
+signal cannot be universally detected without violating the offline/privacy design.
+Test the actual RS4 navigation cases; no foreground-app inspection is introduced.
+
+Only completed drag releases persist collapsed-size position. Expansion/temporary
+card clamping never overwrites it. There is a future rotation-blocked presentation
+gate, but no content rotation timer or M4+ functionality is implemented.
+
+See [M3 physical-device checklist](docs/testing/M3-device-checklist.md).

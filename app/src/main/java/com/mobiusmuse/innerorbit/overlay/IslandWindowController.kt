@@ -60,6 +60,7 @@ internal class IslandWindowController(
         val island = IslandView(context).apply {
             dragListener = this@IslandWindowController
             onCollapse = { setExpanded(false) }
+            onExpand = { setExpanded(true) }
         }
         val layout = createLayout(island)
         manager.addView(island, layout)
@@ -77,6 +78,7 @@ internal class IslandWindowController(
         presentation.reset()
         reveal = 0f
         collapsedHome?.let { applyBounds(IslandGeometry.clamp(safe, it, margin)) }
+        if (view !== island) return
         island.inputBlocked = false
         island.renderReveal(0f, false)
         onPresentation(presentation.state)
@@ -84,11 +86,11 @@ internal class IslandWindowController(
 
     fun setExpanded(expand: Boolean) {
         val island = view ?: return
-        val from = currentPosition() ?: return
         if (!presentation.begin(expand)) return
         island.cancelGesture()
         cancelFrame()
         cancelTransition()
+        val from = currentPosition() ?: return
         if (expand && reveal == 0f) collapsedHome = from
         val home = collapsedHome ?: from
         val to = if (expand) {
@@ -168,8 +170,13 @@ internal class IslandWindowController(
         applyPosition(IslandGeometry.snap(safe, latest, preferredEdge, margin))
         dragOrigin = null
         val position = currentPosition() ?: return // Failure may have stopped/detached the window.
-        anchor = IslandPosition(position.x, position.y, preferredEdge,
-            displayConfiguration, position.width, position.height)
+        // Persist only collapsed-size geometry, never an expanded-card size/temporary clamp.
+        val home = collapsedHome ?: position
+        collapsedHome = IslandGeometry.snap(safe,
+            position.copy(width = home.width, height = home.height), preferredEdge, margin)
+        val settled = checkNotNull(collapsedHome)
+        anchor = IslandPosition(settled.x, settled.y, preferredEdge,
+            displayConfiguration, settled.width, settled.height)
         onSettled(checkNotNull(anchor))
     }
 
@@ -225,6 +232,7 @@ internal class IslandWindowController(
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
         ).apply {
@@ -286,6 +294,7 @@ internal class IslandWindowController(
         collapsedHome = null
         reveal = 0f
         island.onCollapse = null
+        island.onExpand = null
         island.dragListener = null
         island.cancelGesture()
         try {

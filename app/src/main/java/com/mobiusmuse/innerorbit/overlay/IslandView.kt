@@ -31,6 +31,8 @@ internal class IslandView(context: Context) : FrameLayout(context) {
 
     var dragListener: DragListener? = null
     var onCollapse: (() -> Unit)? = null
+    var onExpand: (() -> Unit)? = null
+    private var stableExpanded = false
     var inputBlocked = false
     private var reveal = 0f
     private var targetCardWidth = 0
@@ -78,6 +80,7 @@ internal class IslandView(context: Context) : FrameLayout(context) {
     }
 
     fun renderReveal(fraction: Float, stableExpanded: Boolean) {
+        this.stableExpanded = stableExpanded
         reveal = fraction.coerceIn(0f, 1f)
         card.visibility = if (reveal > 0f) VISIBLE else GONE
         card.alpha = reveal
@@ -93,11 +96,19 @@ internal class IslandView(context: Context) : FrameLayout(context) {
     private val gesture = IslandGesture(
         ViewConfiguration.get(context).scaledTouchSlop.toFloat(),
         ViewConfiguration.getLongPressTimeout().toLong(),
+        max(dp(32).toFloat(), ViewConfiguration.get(context).scaledTouchSlop * 3f),
     )
     private val armLongPress = Runnable { gesture.awaitLongPress() }
 
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (inputBlocked || reveal > 0f) return true // Expanded gestures are connected in commit (b).
+    // One classifier arbitrates the whole small surface, including the native button.
+    // The button remains a native accessible click target; pointer taps call performClick.
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+            cancelGesture()
+            if (reveal > 0f || inputBlocked) onCollapse?.invoke()
+            return true // WATCH_OUTSIDE_TOUCH observes one DOWN, not the underlying gesture.
+        }
+        if (inputBlocked) return true
         if (event.pointerCount > 1 || !event.rawX.isFinite() || !event.rawY.isFinite()) {
             cancelGesture()
             return true
@@ -105,7 +116,9 @@ internal class IslandView(context: Context) : FrameLayout(context) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 cancelGesture()
-                gesture.down(event.rawX, event.rawY, event.eventTime)
+                val onControl = hitsCollapse(event.rawX, event.rawY)
+                gesture.down(event.rawX, event.rawY, event.eventTime, stableExpanded, onControl)
+                collapseButton.isPressed = onControl
                 dragListener?.onPress()
                 postDelayed(armLongPress, ViewConfiguration.getTapTimeout().toLong())
             }
@@ -114,18 +127,30 @@ internal class IslandView(context: Context) : FrameLayout(context) {
                     removeCallbacks(armLongPress)
                     dragListener?.onDrag(it)
                 }
+                if (gesture.state == IslandGesture.State.DRAGGING || gesture.state == IslandGesture.State.SWIPING_DOWN) {
+                    removeCallbacks(armLongPress)
+                    collapseButton.isPressed = false
+                }
             }
             MotionEvent.ACTION_UP -> {
                 removeCallbacks(armLongPress)
                 gesture.move(event.rawX, event.rawY)?.let { dragListener?.onDrag(it) }
-                when (gesture.up(event.rawX, event.rawY, event.eventTime)) {
+                collapseButton.isPressed = false
+                when (gesture.up(event.rawX, event.rawY, event.eventTime, hitsCollapse(event.rawX, event.rawY))) {
                     IslandGesture.Release.DRAG -> dragListener?.onRelease()
                     IslandGesture.Release.TAP -> {
                         dragListener?.onCancel() // Release press bookkeeping without moving/saving.
-                        performClick()
+                        if (!stableExpanded) performClick()
                     }
-                    IslandGesture.Release.LONG_PRESS -> dragListener?.onCancel()
-                    else -> Unit
+                    IslandGesture.Release.COLLAPSE_CONTROL -> {
+                        dragListener?.onCancel()
+                        collapseButton.performClick()
+                    }
+                    IslandGesture.Release.SWIPE_DOWN -> {
+                        dragListener?.onCancel()
+                        onCollapse?.invoke()
+                    }
+                    else -> dragListener?.onCancel()
                 }
             }
             MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_UP -> cancelGesture()
@@ -134,11 +159,21 @@ internal class IslandView(context: Context) : FrameLayout(context) {
     }
 
     override fun performClick(): Boolean {
-        super.performClick() // Standard accessibility event, no expansion or click action.
+        super.performClick()
+        if (!inputBlocked && !stableExpanded) onExpand?.invoke()
         return true
     }
 
+    private fun hitsCollapse(rawX: Float, rawY: Float): Boolean {
+        if (!stableExpanded || !collapseButton.isEnabled) return false
+        val location = IntArray(2)
+        collapseButton.getLocationOnScreen(location)
+        return rawX >= location[0] && rawX < location[0] + collapseButton.width &&
+            rawY >= location[1] && rawY < location[1] + collapseButton.height
+    }
+
     fun cancelGesture() {
+        collapseButton.isPressed = false
         removeCallbacks(armLongPress)
         val active = gesture.state != IslandGesture.State.IDLE
         gesture.cancel()

@@ -12,8 +12,8 @@ android {
         applicationId = "com.mobiusmuse.innerorbit"
         minSdk = 26
         targetSdk = 33
-        versionCode = 7
-        versionName = "0.3.0-m3-layout"
+        versionCode = 8
+        versionName = "0.3.0-m3"
     }
 
     compileOptions {
