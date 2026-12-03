@@ -85,6 +85,7 @@ jobs:
           cd build/distribution
           sha256sum app-debug.apk | tee SHA256SUMS
           cat SHA256SUMS >> build-evidence.txt
+          echo "::notice title=APK SHA-256::$(cat SHA256SUMS)"
 
       - name: Publish downloadable debug APK
         uses: actions/upload-artifact@v4

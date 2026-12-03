@@ -7,8 +7,16 @@ are preserved in [the founder note](docs/Founder_note.) and the
 
 ## Current stage
 
-M0 scaffold: build-pipeline validation only. This initial shell is **not** the M1
-island test APK. No physical-device acceptance is claimed.
+M1 implementation: one static Deep Muse Blue custom-View pill, an overlay permission
+flow, a foreground service with a silent notification, and enable/disable controls.
+No physical-device acceptance is claimed. Earlier M0 scaffold artifacts are only
+pipeline validation; use the latest successful M1 run for island testing.
+
+The bounded window uses `TYPE_APPLICATION_OVERLAY`, does not take keyboard focus,
+and never creates a full-screen touch layer. It starts only by user action and
+returns `START_NOT_STICKY`: reopening and re-enabling after process loss is expected.
+No drag, expansion, position persistence, content engine, rotation, or Workshop is
+implemented. Runtime state is process-local; no user data or settings are stored.
 
 ## Build and delivery
 
