@@ -72,3 +72,12 @@ rotation timer, network permission or extra UI framework. Writes happen on relea
 not per drag frame. The existing fresh-runner debug signing limitation means an
 uninstall between APK builds erases the saved position; test restoration within
 the same installation. Stable signing remains required before user-created content.
+
+## M3 in progress
+
+M2 is accepted by founder report on the RS4, including smooth drag, tap/slop
+classification, safe edge snap, persistence/rotation, adjacent-key pass-through
+and intact M1 flows. Commit (a) adds expanded layout and dynamic window resize
+infrastructure only; expand/collapse gesture wiring follows in commit (b).
+The full static thought remains `I am becoming.`; `Inner Orbit · Prototype` is a
+static display label, not an M4 collection/repository. No M3 device acceptance.

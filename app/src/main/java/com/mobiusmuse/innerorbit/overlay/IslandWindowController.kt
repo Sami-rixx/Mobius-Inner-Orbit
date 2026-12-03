@@ -1,5 +1,9 @@
 package com.mobiusmuse.innerorbit.overlay
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
+import android.view.animation.DecelerateInterpolator
 import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.Rect
@@ -21,6 +25,7 @@ internal class IslandWindowController(
     initialPosition: IslandPosition?,
     private val onSettled: (IslandPosition) -> Unit,
     private val onFailure: (RuntimeException) -> Unit,
+    private val onPresentation: (IslandPresentation.State) -> Unit = {},
 ) : IslandView.DragListener {
     private val context = if (Build.VERSION.SDK_INT >= 30) {
         val display = serviceContext.getSystemService(DisplayManager::class.java)
@@ -30,6 +35,10 @@ internal class IslandWindowController(
     } else serviceContext
     private val manager = context.getSystemService(WindowManager::class.java)
     private var view: IslandView? = null
+    private val presentation = IslandPresentation()
+    private var transition: ValueAnimator? = null
+    private var reveal = 0f
+    private var collapsedHome: IslandGeometry.Placement? = null
     private var params: WindowManager.LayoutParams? = null
     private var safe = IslandGeometry.SafeArea(0, 0, 1, 1)
     private val margin get() = (8 * context.resources.displayMetrics.density).toInt()
@@ -48,21 +57,93 @@ internal class IslandWindowController(
 
     fun show() {
         if (view != null) return
-        val island = IslandView(context).apply { dragListener = this@IslandWindowController }
+        val island = IslandView(context).apply {
+            dragListener = this@IslandWindowController
+            onCollapse = { setExpanded(false) }
+        }
         val layout = createLayout(island)
         manager.addView(island, layout)
         view = island
         params = layout
+        collapsedHome = currentPosition()
+    }
+
+    /** Safe interruption also used by lifecycle events; only explicit gestures may expand. */
+    fun collapseImmediately() {
+        val island = view ?: return
+        island.cancelGesture()
+        cancelFrame()
+        cancelTransition()
+        presentation.reset()
+        reveal = 0f
+        collapsedHome?.let { applyBounds(IslandGeometry.clamp(safe, it, margin)) }
+        island.inputBlocked = false
+        island.renderReveal(0f, false)
+        onPresentation(presentation.state)
+    }
+
+    fun setExpanded(expand: Boolean) {
+        val island = view ?: return
+        val from = currentPosition() ?: return
+        if (!presentation.begin(expand)) return
+        island.cancelGesture()
+        cancelFrame()
+        cancelTransition()
+        if (expand && reveal == 0f) collapsedHome = from
+        val home = collapsedHome ?: from
+        val to = if (expand) {
+            val size = island.expandedSize((safe.right - safe.left - 2 * margin).coerceAtLeast(1),
+                (safe.bottom - safe.top - 2 * margin).coerceAtLeast(1))
+            IslandGeometry.snap(safe, home.copy(width = size.first, height = size.second), preferredEdge, margin)
+        } else IslandGeometry.clamp(safe, home, margin)
+        val initialReveal = reveal
+        val targetReveal = if (expand) 1f else 0f
+        island.inputBlocked = true
+        onPresentation(presentation.state)
+        val animation = ValueAnimator.ofFloat(0f, 1f)
+        transition = animation
+        animation.duration = IslandTransitionGeometry.DURATION_MILLIS
+        animation.interpolator = DecelerateInterpolator()
+        animation.addUpdateListener {
+            if (transition !== animation || view !== island) return@addUpdateListener
+            val progress = it.animatedValue as Float
+            reveal = initialReveal + (targetReveal - initialReveal) * progress
+            applyBounds(IslandTransitionGeometry.frame(from, to, progress, safe, margin))
+            if (view === island) island.renderReveal(reveal, false)
+        }
+        animation.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animationEnded: Animator) {
+                if (transition !== animation || view !== island) return
+                transition = null
+                presentation.finish(expand)
+                reveal = targetReveal
+                applyBounds(to)
+                if (view !== island) return
+                island.inputBlocked = false
+                island.renderReveal(reveal, expand)
+                onPresentation(presentation.state)
+            }
+        })
+        animation.start()
+    }
+
+    private fun cancelTransition() {
+        val old = transition
+        transition = null // Cancellation must never run a stale completion callback.
+        old?.removeAllUpdateListeners()
+        old?.removeAllListeners()
+        old?.cancel()
     }
 
     fun updateConfiguration() {
         val island = view ?: return
-        island.cancelGesture() // Cancel in the old coordinate frame before remeasuring.
-        cancelFrame()
+        collapseImmediately() // Reset visual state in the old coordinate frame first.
+        if (view !== island) return
         island.refreshTypography()
         val layout = createLayout(island)
         manager.updateViewLayout(island, layout)
         params = layout
+        collapsedHome = currentPosition()
     }
 
     override fun onPress() { dragOrigin = currentPosition() }
@@ -109,10 +190,15 @@ internal class IslandWindowController(
         pendingDrag = null
     }
 
-    private fun applyPosition(position: IslandGeometry.Placement) {
+    private fun applyPosition(position: IslandGeometry.Placement) = applyBounds(position)
+
+    private fun applyBounds(position: IslandGeometry.Placement) {
         val island = view ?: return
         val layout = params ?: return
-        if (layout.x == position.x && layout.y == position.y) return
+        if (layout.x == position.x && layout.y == position.y &&
+            layout.width == position.width && layout.height == position.height) return
+        layout.width = position.width
+        layout.height = position.height
         layout.x = position.x
         layout.y = position.y
         try {
@@ -191,9 +277,15 @@ internal class IslandWindowController(
     fun remove() {
         val island = view ?: return
         cancelFrame()
+        cancelTransition()
+        presentation.reset()
+        onPresentation(presentation.state)
         view = null
         params = null
         dragOrigin = null
+        collapsedHome = null
+        reveal = 0f
+        island.onCollapse = null
         island.dragListener = null
         island.cancelGesture()
         try {

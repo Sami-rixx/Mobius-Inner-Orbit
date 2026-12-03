@@ -4,6 +4,9 @@
     <string name="app_heading">Möbius Muse — Inner Orbit</string>
     <string name="shell_explanation">One thought in a very small floating island. This offline prototype shows “I am becoming.” over ordinary apps. Drag to reposition; release snaps to the nearest side. Taps and long presses have no action. It does not read your screen or inspect other apps. Android or security-sensitive apps may hide overlays. No automatic restart is promised.</string>
     <string name="empty"></string>
+    <!-- Static M3 display label only: not a seeded collection or M4 repository. -->
+    <string name="island_collection">Inner Orbit · Prototype</string>
+    <string name="collapse_island">Collapse</string>
     <string name="island_thought">I am becoming.</string>
     <string name="island_off">Island: off</string>
     <string name="island_starting">Island: starting…</string>
