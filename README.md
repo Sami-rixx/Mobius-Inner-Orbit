@@ -58,11 +58,12 @@ Actions**; the integration cannot inspect its administrative settings.
 - [M2 decision record](docs/decisions/0002-M2-position-and-gestures.md)
 - [M2 CI evidence](docs/testing/M2-CI-EVIDENCE.md)
 
-The suite contains 64 JVM tests for gesture classification, coordinate clamping,
-edge selection, display restoration, process-local runtime state and real temporary-
-file DataStore round trips/corruption recovery. These are not instrumentation or
-physical-device tests. CI checks packaged permissions and requires all five JVM
-suites with at least 64 tests, zero failures, errors or skips. M4+ is not implemented.
+The suite contains 112 JVM tests across eight suites: M1/M2 regression checks plus
+M3 gesture arbitration, transient presentation/rotation gate, transition geometry
+and saved collapsed-home policy. They are not Android instrumentation or device
+tests. CI requires all eight suites and at least 112 tests with no failures,
+errors or skips. The 270 ms Android animator, actual window/input timing and native
+text/button rendering still require RS4 verification. M4+ is not implemented.
 
 ## M2 dependencies
 
@@ -96,3 +97,8 @@ card clamping never overwrites it. There is a future rotation-blocked presentati
 gate, but no content rotation timer or M4+ functionality is implemented.
 
 See [M3 physical-device checklist](docs/testing/M3-device-checklist.md).
+
+M3 documentation:
+- [Decision record](docs/decisions/0003-M3-expand-collapse.md)
+- [CI evidence](docs/testing/M3-CI-EVIDENCE.md)
+- [Device checklist](docs/testing/M3-device-checklist.md)

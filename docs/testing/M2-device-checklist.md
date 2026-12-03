@@ -1,5 +1,15 @@
 # M2 physical-device checklist
 
+## Acceptance update
+
+M2 accepted by founder report before M3: APK installed on RS4; smooth dragging,
+correct slop/tap distinction, nearest-edge snap, safe status/navigation bounds,
+position persistence across app restarts and rotation without drift/loss; adjacent
+floating-keyboard keys still work and M1 permission/notification flows remain intact.
+This is founder-reported physical evidence, not agent-run instrumentation. The
+historical boxes below were not individually reported; do not infer extra results
+(e.g. every multitouch/force-stop/performance subcase) from milestone acceptance.
+
 ## Prerequisite evidence (founder report)
 
 M1 accepted: GitHub artifact delivery, installation, permission flow, foreground

@@ -35,7 +35,7 @@ orientation, navigation mode and observations. Test over Chrome, WhatsApp and Te
 - [ ] Repeated transitions, orientation changes and permission revoke/regrant leave
       no duplicate/ghost windows, stuck expanded state or corrupted saved position.
 
-Detailed gesture arbitration/navigation/persistence checks will accompany commit (b).
+Gesture arbitration/navigation/persistence checks are listed below.
 M3 is not device accepted until the founder reports those final-APK results.
 
 ## Gesture arbitration and movement
@@ -83,3 +83,39 @@ or silently add foreground-app inspection.
 Use one installed final APK for persistence tests. Different fresh-runner debug
 keys can require uninstalling, which intentionally clears DataStore and grants.
 M4+ remains blocked; no rotation timer currently exists to run while expanded.
+
+
+## Final verification and acceptance record
+
+CI's 112 JVM tests check classifier outcomes, transient presentation state,
+transition coordinate/size interpolation and collapsed-only persistence geometry,
+alongside the accepted M1/M2 regression suites. They do not simulate Android's
+ValueAnimator scheduling, WindowManager timing, native Views, input dispatcher,
+receiver delivery, OEM Home/Recents behavior or screen-reader interaction.
+
+- [ ] TalkBack/accessibility click expands the pill and native Collapse button is
+      discoverable and activatable; expanded text and collection label are announced.
+- [ ] Native Collapse button press state clears after moving, cancellation and
+      multitouch. No button click fires after an intentional drag.
+- [ ] Default, reduced and disabled animation scales have no stuck input block or
+      expanded-sized hit region after the surface looks collapsed.
+- [ ] Compare left/right/bottom positioning before expansion and after collapse;
+      repeated round trips do not change the saved position without a user drag.
+- [ ] Repeat M1 notification denial/Continue and app Disable while expanded; intact
+      drawer/system-indicator distinction, no new permissions requested.
+- [ ] Idle CPU and background behavior return to baseline after transitions end.
+
+Founder M3 acceptance: **pending**.
+
+- APK source commit / Actions run / SHA-256:
+- Transition appearance and timing observations:
+- Window-bounds/keyboard pass-through results:
+- Gesture conflict/cancellation results:
+- Navigation/screen-off/configuration results (include any no-signal case):
+- Persistence and M1/M2 regressions:
+- Accessibility/scaling results:
+- Bugs and measurements:
+
+Do not proceed to M4 or introduce user-created content until explicitly approved.
+The stable development-signing decision remains required before persistent
+user-created content; no signing secrets were introduced for M3.

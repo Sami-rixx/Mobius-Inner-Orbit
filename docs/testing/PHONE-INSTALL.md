@@ -9,7 +9,7 @@ API 26+ compatibility is a build floor, not a claim of testing other devices.
    <https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions>.
 2. Select **Android Debug APK** and the successful run for the intended source
    commit/branch. M0 scaffold runs validate delivery only. Use the latest successful
-   M2 verification run for dragging and persistence tests.
+   M3 verification run for expand/collapse and M1/M2 regression tests.
 3. Under **Artifacts**, download **mobius-inner-orbit-debug-apk**. If mobile GitHub
    hides this section, enable Chrome's **Desktop site**.
 4. Extract the ZIP with the phone's file manager. It contains `app-debug.apk`,
@@ -66,7 +66,9 @@ adb shell pidof com.mobiusmuse.innerorbit
 
 The founder has reported successful M1 installation, permission/service/overlay
 behavior and the final adjacent floating-keyboard-key gate. Log access was not
-separately confirmed. M2 dragging/restoration acceptance remains pending.
+separately confirmed. M2 dragging/restoration has since been accepted by the founder, including safe
+snap, persistence across app restarts, rotation without drift and adjacent-key
+pass-through. M3 transition/input/window acceptance remains pending.
 CI metrics describe the runner, not phone memory, CPU or battery.
 
 ## Repository policy check (founder)

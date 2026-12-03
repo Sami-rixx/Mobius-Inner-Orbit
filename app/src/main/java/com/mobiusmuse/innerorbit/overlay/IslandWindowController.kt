@@ -67,6 +67,7 @@ internal class IslandWindowController(
         view = island
         params = layout
         collapsedHome = currentPosition()
+        currentPosition()?.let { preferredEdge = IslandGeometry.nearestEdge(safe, it) }
     }
 
     /** Safe interruption also used by lifecycle events; only explicit gestures may expand. */
@@ -79,6 +80,7 @@ internal class IslandWindowController(
         reveal = 0f
         collapsedHome?.let { applyBounds(IslandGeometry.clamp(safe, it, margin)) }
         if (view !== island) return
+        dragOrigin = null
         island.inputBlocked = false
         island.renderReveal(0f, false)
         onPresentation(presentation.state)
@@ -172,8 +174,7 @@ internal class IslandWindowController(
         val position = currentPosition() ?: return // Failure may have stopped/detached the window.
         // Persist only collapsed-size geometry, never an expanded-card size/temporary clamp.
         val home = collapsedHome ?: position
-        collapsedHome = IslandGeometry.snap(safe,
-            position.copy(width = home.width, height = home.height), preferredEdge, margin)
+        collapsedHome = IslandSurfaceGeometry.collapsedAfterDrag(safe, position, home, preferredEdge, margin)
         val settled = checkNotNull(collapsedHome)
         anchor = IslandPosition(settled.x, settled.y, preferredEdge,
             displayConfiguration, settled.width, settled.height)

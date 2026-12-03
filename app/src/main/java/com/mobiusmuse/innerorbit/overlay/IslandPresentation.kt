@@ -11,7 +11,8 @@ internal class IslandPresentation {
     val blocksRotation get() = state != State.COLLAPSED
 
     fun begin(expand: Boolean): Boolean {
-        if (expand && state == State.EXPANDED || !expand && state == State.COLLAPSED) return false
+        if (expand && (state == State.EXPANDED || state == State.EXPANDING) ||
+            !expand && (state == State.COLLAPSED || state == State.COLLAPSING)) return false
         state = if (expand) State.EXPANDING else State.COLLAPSING
         return true
     }

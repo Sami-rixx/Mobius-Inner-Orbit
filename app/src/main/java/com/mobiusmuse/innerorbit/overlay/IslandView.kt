@@ -74,8 +74,9 @@ internal class IslandView(context: Context) : FrameLayout(context) {
     }
 
     fun expandedSize(maxWidth: Int, maxHeight: Int): Pair<Int, Int> {
-        targetCardWidth = min(dp(280), maxWidth).coerceAtLeast(1)
-        targetCardHeight = min(dp(156), min(dp(180), maxHeight)).coerceAtLeast(1)
+        val size = IslandSurfaceGeometry.expandedSize(density, maxWidth, maxHeight)
+        targetCardWidth = size.width
+        targetCardHeight = size.height
         return targetCardWidth to targetCardHeight
     }
 
@@ -164,12 +165,13 @@ internal class IslandView(context: Context) : FrameLayout(context) {
         return true
     }
 
+    private val controlLocation = IntArray(2)
+
     private fun hitsCollapse(rawX: Float, rawY: Float): Boolean {
         if (!stableExpanded || !collapseButton.isEnabled) return false
-        val location = IntArray(2)
-        collapseButton.getLocationOnScreen(location)
-        return rawX >= location[0] && rawX < location[0] + collapseButton.width &&
-            rawY >= location[1] && rawY < location[1] + collapseButton.height
+        collapseButton.getLocationOnScreen(controlLocation)
+        return rawX >= controlLocation[0] && rawX < controlLocation[0] + collapseButton.width &&
+            rawY >= controlLocation[1] && rawY < controlLocation[1] + collapseButton.height
     }
 
     fun cancelGesture() {
@@ -205,6 +207,7 @@ internal class IslandView(context: Context) : FrameLayout(context) {
         }
         card.addView(collapseButton, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(48)))
         addView(card)
+        renderReveal(0f, false)
         contentDescription = thought
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         // Input is confined to our tiny rectangular window; no keyboard focus.
