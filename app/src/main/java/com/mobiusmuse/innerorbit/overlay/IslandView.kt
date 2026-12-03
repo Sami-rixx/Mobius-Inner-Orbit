@@ -4,14 +4,77 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import com.mobiusmuse.innerorbit.R
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
-/** Static M1 rendering only: no gestures, effects, bitmap assets, or redraw loop. */
-class IslandView(context: Context) : View(context) {
+/** Static rendering with M2 drag input; taps/long presses intentionally have no product action. */
+internal class IslandView(context: Context) : View(context) {
+    interface DragListener {
+        fun onPress()
+        fun onDrag(delta: IslandGesture.Delta)
+        fun onRelease()
+        fun onCancel()
+    }
+
+    var dragListener: DragListener? = null
+    private val gesture = IslandGesture(
+        ViewConfiguration.get(context).scaledTouchSlop.toFloat(),
+        ViewConfiguration.getLongPressTimeout().toLong(),
+    )
+    private val armLongPress = Runnable { gesture.awaitLongPress() }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.pointerCount > 1 || !event.rawX.isFinite() || !event.rawY.isFinite()) {
+            cancelGesture()
+            return true
+        }
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                cancelGesture()
+                gesture.down(event.rawX, event.rawY, event.eventTime)
+                dragListener?.onPress()
+                postDelayed(armLongPress, ViewConfiguration.getTapTimeout().toLong())
+            }
+            MotionEvent.ACTION_MOVE -> {
+                gesture.move(event.rawX, event.rawY)?.let {
+                    removeCallbacks(armLongPress)
+                    dragListener?.onDrag(it)
+                }
+            }
+            MotionEvent.ACTION_UP -> {
+                removeCallbacks(armLongPress)
+                gesture.move(event.rawX, event.rawY)?.let { dragListener?.onDrag(it) }
+                when (gesture.up(event.rawX, event.rawY, event.eventTime)) {
+                    IslandGesture.Release.DRAG -> dragListener?.onRelease()
+                    IslandGesture.Release.TAP -> performClick()
+                    else -> Unit // Long press remains inert until explicitly approved in M3.
+                }
+            }
+            MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_UP -> cancelGesture()
+        }
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick() // Standard accessibility event, no expansion or click action.
+        return true
+    }
+
+    fun cancelGesture() {
+        removeCallbacks(armLongPress)
+        if (gesture.cancel()) dragListener?.onCancel()
+    }
+
+    override fun onDetachedFromWindow() {
+        cancelGesture()
+        super.onDetachedFromWindow()
+    }
+
     private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = context.getColor(R.color.deep_muse_blue)
     }
@@ -25,7 +88,7 @@ class IslandView(context: Context) : View(context) {
     init {
         contentDescription = thought
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
-        // Consume only inside our tiny rectangular window; no action or focus.
+        // Input is confined to our tiny rectangular window; no keyboard focus.
         isClickable = true
         isFocusable = false
         refreshTypography()

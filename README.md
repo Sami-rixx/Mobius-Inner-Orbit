@@ -7,16 +7,21 @@ are preserved in [the founder note](docs/Founder_note.) and the
 
 ## Current stage
 
-M1 implementation: one static Deep Muse Blue custom-View pill, an overlay permission
-flow, a foreground service with a silent notification, and enable/disable controls.
-No physical-device acceptance is claimed. Earlier M0 scaffold artifacts are only
-pipeline validation; use the latest successful M1 run for island testing.
+M1 is accepted based on the founder's report of RS4 installation, permission,
+foreground service and overlay tests. The pre-M2 floating-keyboard adjacent-key
+pass-through gate also passed by founder report: immediately outside the rectangular
+window registers; keys underneath (including transparent rounded corners inside
+that rectangle) can be intercepted. This is founder evidence, not an agent device test.
 
-The bounded window uses `TYPE_APPLICATION_OVERLAY`, does not take keyboard focus,
-and never creates a full-screen touch layer. It starts only by user action and
-returns `START_NOT_STICKY`: reopening and re-enabling after process loss is expected.
-No drag, expansion, position persistence, content engine, rotation, or Workshop is
-implemented. Runtime state is process-local; no user data or settings are stored.
+M2 commit (a) adds touch-slop-classified dragging, bounded to the safe display area,
+and horizontal edge snapping on release. Taps and long presses remain inert.
+Position persistence is not yet in this commit; disable/re-enable starts top-right.
+No M2 device acceptance is claimed.
+
+The bounded `TYPE_APPLICATION_OVERLAY` window remains pill-sized, never a full-screen
+touch layer, with no extra hit padding or keyboard focus. Service startup/disable
+and notification behavior remain M1. `START_NOT_STICKY` still requires manual
+re-enable after process loss. No expansion, content engine, rotation or Workshop.
 
 ## Build and delivery
 
@@ -48,8 +53,9 @@ Actions**; the integration cannot inspect its administrative settings.
 
 - [M0/M1 decision record](docs/decisions/0001-M0-M1-baseline.md)
 - [Recorded CI evidence](docs/testing/CI-EVIDENCE.md)
-- [Founder physical-device checklist — not yet run](docs/testing/M0-M1-device-checklist.md)
+- [Historical M0/M1 checklist](docs/testing/M0-M1-device-checklist.md)
+- [M2 device checklist — not yet run](docs/testing/M2-device-checklist.md)
 
-Verification adds 16 JVM tests for safe placement and process-local runtime state,
-not instrumentation or physical-device tests. Packaged permissions are checked
-in CI. M2+ work is deliberately not implemented.
+M2 commit (a) adds eight gesture-classification JVM tests to the 16 M1 tests.
+These are not instrumentation or physical-device tests. Packaged permissions are checked
+in CI. M3+ work is deliberately not implemented.

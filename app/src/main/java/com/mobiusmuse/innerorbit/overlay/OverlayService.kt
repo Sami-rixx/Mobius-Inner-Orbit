@@ -54,7 +54,9 @@ class OverlayService : Service() {
                 fail(getString(R.string.overlay_permission_missing))
                 return START_NOT_STICKY
             }
-            if (controller == null) controller = IslandWindowController(this)
+            if (controller == null) controller = IslandWindowController(this) { error ->
+                fail(getString(R.string.overlay_failed), error)
+            }
             controller?.show()
             OverlayRuntime.publish(OverlayRuntime.Phase.ON)
             Log.i(TAG, "Static island attached; foreground service active")
