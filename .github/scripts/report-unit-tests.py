@@ -1,0 +1,20 @@
+"""Record actual JUnit XML outcomes; never describe JVM tests as device tests."""
+from pathlib import Path
+import shutil
+import xml.etree.ElementTree as ET
+
+reports = sorted(Path("app/build/test-results/testDebugUnitTest").glob("TEST-*.xml"))
+assert reports, "No JVM test reports found"
+totals = {key: 0 for key in ("tests", "failures", "errors", "skipped")}
+output = Path("build/distribution/unit-tests")
+output.mkdir(parents=True, exist_ok=True)
+for report in reports:
+    root = ET.parse(report).getroot()
+    for key in totals:
+        totals[key] += int(root.get(key, "0"))
+    shutil.copy2(report, output / report.name)
+assert totals["tests"] >= 16, f"Missing expected focused tests: {totals}"
+assert totals["failures"] == totals["errors"] == totals["skipped"] == 0, totals
+summary = "; ".join(f"{key}={value}" for key, value in totals.items())
+Path("build/distribution/unit-tests.txt").write_text(summary + "\n", encoding="utf-8")
+print(f"::notice title=JVM test results::{summary}; NOT physical-device acceptance")

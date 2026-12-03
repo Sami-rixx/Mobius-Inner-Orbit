@@ -61,9 +61,12 @@ jobs:
             java -version 2>&1
             ./gradlew --version
           } | tee build/distribution/build-evidence.txt
+          echo "::notice title=Build toolchain::$(java -version 2>&1 | head -1); Gradle 8.9; AGP 8.7.2; Kotlin 2.1.20; SDK 35/33/26"
 
       - name: Run focused unit tests
-        run: ./gradlew --no-daemon --console=plain :app:testDebugUnitTest
+        run: |
+          ./gradlew --no-daemon --console=plain :app:testDebugUnitTest
+          python3 .github/scripts/report-unit-tests.py
 
       - name: Run lint (non-blocking for M0 and M1)
         continue-on-error: true
@@ -81,6 +84,8 @@ jobs:
           unzip -l "$apk" | grep -q classes.dex
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk" >> build/distribution/build-evidence.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" >> build/distribution/build-evidence.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$apk" > build/distribution/apk-permissions.txt
+          python3 .github/scripts/check-apk-permissions.py
           cp "$apk" build/distribution/app-debug.apk
           cd build/distribution
           sha256sum app-debug.apk | tee SHA256SUMS

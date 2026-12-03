@@ -1,9 +1,12 @@
 package com.mobiusmuse.innerorbit.overlay
 
+import android.app.AppOpsManager
 import android.app.Service
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.view.WindowManager
@@ -12,6 +15,30 @@ import com.mobiusmuse.innerorbit.notification.OrbitNotification
 
 class OverlayService : Service() {
     private var controller: IslandWindowController? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var watchingPermission = false
+    private val permissionWatcher = AppOpsManager.OnOpChangedListener { operation, changedPackage ->
+        if (operation == AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW && changedPackage == packageName) {
+            mainHandler.post {
+                if (controller != null && !Settings.canDrawOverlays(this)) {
+                    fail(getString(R.string.overlay_permission_missing))
+                }
+            }
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        try {
+            getSystemService(AppOpsManager::class.java).startWatchingMode(
+                AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, packageName, permissionWatcher,
+            )
+            watchingPermission = true
+        } catch (error: SecurityException) {
+            // Firmware may restrict observation. Start/resume/configuration still recheck.
+            Log.w(TAG, "Overlay permission observation unavailable", error)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -30,6 +57,7 @@ class OverlayService : Service() {
             if (controller == null) controller = IslandWindowController(this)
             controller?.show()
             OverlayRuntime.publish(OverlayRuntime.Phase.ON)
+            Log.i(TAG, "Static island attached; foreground service active")
         } catch (error: SecurityException) {
             fail(getString(R.string.overlay_failed), error)
         } catch (error: WindowManager.BadTokenException) {
@@ -69,6 +97,15 @@ class OverlayService : Service() {
     }
 
     override fun onDestroy() {
+        if (watchingPermission) {
+            try {
+                getSystemService(AppOpsManager::class.java).stopWatchingMode(permissionWatcher)
+            } catch (error: SecurityException) {
+                Log.w(TAG, "Overlay permission observation cleanup restricted", error)
+            }
+            watchingPermission = false
+        }
+        mainHandler.removeCallbacksAndMessages(null)
         controller?.remove()
         controller = null
         stopForeground(STOP_FOREGROUND_REMOVE)

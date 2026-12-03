@@ -43,20 +43,20 @@ class PermissionCoordinator(
         awaitingOverlay = true
         val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
             Uri.parse("package:${activity.packageName}"))
-        try {
-            @Suppress("DEPRECATION")
-            activity.startActivityForResult(intent, OVERLAY_REQUEST)
-        } catch (_: ActivityNotFoundException) {
-            try {
-                @Suppress("DEPRECATION")
-                activity.startActivityForResult(
-                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION), OVERLAY_REQUEST,
-                )
-            } catch (_: ActivityNotFoundException) {
-                awaitingOverlay = false
-                report(activity.getString(R.string.overlay_settings_unavailable))
-            }
+        if (!launchSettings(intent) && !launchSettings(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))) {
+            awaitingOverlay = false
+            report(activity.getString(R.string.overlay_settings_unavailable))
         }
+    }
+
+    private fun launchSettings(intent: Intent): Boolean = try {
+        @Suppress("DEPRECATION")
+        activity.startActivityForResult(intent, OVERLAY_REQUEST)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
     }
 
     fun onActivityResult(requestCode: Int): Boolean {

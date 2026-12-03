@@ -12,7 +12,7 @@ android {
         applicationId = "com.mobiusmuse.innerorbit"
         minSdk = 26
         targetSdk = 33
-        versionCode = 2
+        versionCode = 3
         versionName = "0.1.0-m1"
     }
 
@@ -27,4 +27,9 @@ android {
         // M0/M1 lint findings remain visible but never prevent APK delivery.
         abortOnError = false
     }
+}
+
+// JVM-only checks of geometry/runtime bookkeeping, not Android or device acceptance.
+dependencies {
+    testImplementation("junit:junit:4.13.2")
 }

@@ -36,8 +36,13 @@ class IslandWindowController(serviceContext: Context) {
         val island = view ?: return
         island.refreshTypography()
         val layout = createLayout(island)
-        manager.updateViewLayout(island, layout)
-        params = layout
+        val previous = params
+        if (previous == null || layout.width != previous.width || layout.height != previous.height ||
+            layout.x != previous.x || layout.y != previous.y
+        ) {
+            manager.updateViewLayout(island, layout)
+            params = layout
+        }
     }
 
     private fun createLayout(island: IslandView): WindowManager.LayoutParams {
@@ -47,8 +52,12 @@ class IslandWindowController(serviceContext: Context) {
             View.MeasureSpec.makeMeasureSpec((safe.width() - 2 * margin).coerceAtLeast(1), View.MeasureSpec.AT_MOST),
             View.MeasureSpec.makeMeasureSpec((safe.height() - 2 * margin).coerceAtLeast(1), View.MeasureSpec.AT_MOST),
         )
+        val placement = IslandGeometry.topRight(
+            IslandGeometry.SafeArea(safe.left, safe.top, safe.right, safe.bottom),
+            island.measuredWidth, island.measuredHeight, margin,
+        )
         return WindowManager.LayoutParams(
-            island.measuredWidth, island.measuredHeight,
+            placement.width, placement.height,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
@@ -56,8 +65,8 @@ class IslandWindowController(serviceContext: Context) {
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.LEFT
-            x = (safe.right - width - margin).coerceAtLeast(safe.left)
-            y = (safe.top + margin).coerceAtMost((safe.bottom - height).coerceAtLeast(safe.top))
+            x = placement.x
+            y = placement.y
             // Coordinates use full display bounds; we apply safe insets ourselves.
             if (Build.VERSION.SDK_INT >= 30) setFitInsetsTypes(0)
             if (Build.VERSION.SDK_INT >= 28) {

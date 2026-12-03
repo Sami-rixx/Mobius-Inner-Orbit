@@ -43,3 +43,13 @@ Local Android toolchain availability is not required for phone-first delivery.
 See [phone installation and log access](docs/testing/PHONE-INSTALL.md).
 Repository Actions policy must be checked by the founder under **Settings →
 Actions**; the integration cannot inspect its administrative settings.
+
+## Verification and decisions
+
+- [M0/M1 decision record](docs/decisions/0001-M0-M1-baseline.md)
+- [Recorded CI evidence](docs/testing/CI-EVIDENCE.md)
+- [Founder physical-device checklist — not yet run](docs/testing/M0-M1-device-checklist.md)
+
+Verification adds 16 JVM tests for safe placement and process-local runtime state,
+not instrumentation or physical-device tests. Packaged permissions are checked
+in CI. M2+ work is deliberately not implemented.
