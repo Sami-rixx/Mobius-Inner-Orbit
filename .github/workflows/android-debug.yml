@@ -68,7 +68,7 @@ jobs:
           ./gradlew --no-daemon --console=plain :app:testDebugUnitTest
           python3 .github/scripts/report-unit-tests.py
 
-      - name: Run lint (non-blocking for M0 and M1)
+      - name: Run lint (non-blocking prototype checks)
         continue-on-error: true
         run: ./gradlew --no-daemon --console=plain :app:lintDebug
 

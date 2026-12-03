@@ -71,6 +71,54 @@ class IslandGeometryTest {
         }
     }
 
+    @Test fun dragClampKeepsSafeMarginsAtEveryCorner() {
+        for (x in listOf(-1000, 0, 500, 5000)) for (y in listOf(-1000, 0, 500, 5000)) {
+            val actual = IslandGeometry.clamp(portrait, IslandGeometry.Placement(x, y, 332, 108), 24)
+            assertTrue(actual.x >= portrait.left + 24)
+            assertTrue(actual.x + actual.width <= portrait.right - 24)
+            assertTrue(actual.y >= portrait.top + 24)
+            assertTrue(actual.y + actual.height <= portrait.bottom - 24)
+        }
+    }
+
+    @Test fun extremeCoordinatesClampWithoutOverflow() {
+        assertEquals(IslandGeometry.Placement(24, 2118, 332, 108),
+            IslandGeometry.clamp(portrait, IslandGeometry.Placement(Int.MIN_VALUE, Int.MAX_VALUE, 332, 108), 24))
+    }
+
+    @Test fun dragWithNegativeMarginStillStaysInSafeArea() {
+        val actual = IslandGeometry.clamp(portrait, IslandGeometry.Placement(-50, -50, 332, 108), -20)
+        assertEquals(0, actual.x)
+        assertEquals(72, actual.y)
+    }
+
+    @Test fun edgeSnapChangesOnlyHorizontalPositionAtOrdinarySizes() {
+        val input = IslandGeometry.Placement(400, 800, 332, 108)
+        assertEquals(input.copy(x = 24), IslandGeometry.snap(portrait, input, IslandGeometry.Edge.LEFT, 24))
+        assertEquals(input.copy(x = 724), IslandGeometry.snap(portrait, input, IslandGeometry.Edge.RIGHT, 24))
+    }
+
+    @Test fun selectsLeftWhenCenterIsLeftOfSafeMidpoint() {
+        assertEquals(IslandGeometry.Edge.LEFT,
+            IslandGeometry.nearestEdge(portrait, IslandGeometry.Placement(300, 800, 332, 108)))
+    }
+
+    @Test fun selectsRightWhenCenterIsRightOfSafeMidpoint() {
+        assertEquals(IslandGeometry.Edge.RIGHT,
+            IslandGeometry.nearestEdge(portrait, IslandGeometry.Placement(400, 800, 332, 108)))
+    }
+
+    @Test fun exactEdgeTieSelectsRightDeterministically() {
+        assertEquals(IslandGeometry.Edge.RIGHT,
+            IslandGeometry.nearestEdge(portrait, IslandGeometry.Placement(374, 800, 332, 108)))
+    }
+
+    @Test fun tinyAreaReducesMarginRatherThanGoingOffscreen() {
+        val safe = IslandGeometry.SafeArea(10, 20, 30, 40)
+        assertEquals(IslandGeometry.Placement(10, 20, 20, 20),
+            IslandGeometry.snap(safe, IslandGeometry.Placement(1000, 1000, 332, 108), IslandGeometry.Edge.RIGHT, 24))
+    }
+
     private fun assertInside(safe: IslandGeometry.SafeArea, placement: IslandGeometry.Placement) {
         assertTrue(placement.x >= safe.left)
         assertTrue(placement.y >= safe.top)

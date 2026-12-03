@@ -34,7 +34,7 @@ re-enable after process loss. No expansion, content engine, rotation or Workshop
   evidence, and assembly timing/resource observations.
 - No signing secrets or release keystore. Fresh-runner debug keys can differ;
   uninstall the previous prototype if Android rejects an update.
-- Lint is non-blocking for M0/M1; compile, tests, APK validation and upload block.
+- Lint remains non-blocking for this prototype; compile, tests, APK validation and upload block.
 - If Kotlin 2.1.20 fails to resolve, the approved fallback is Kotlin 2.0.21;
   **do not change AGP 8.7.2**. Do not change versions automatically in CI.
 
@@ -55,10 +55,14 @@ Actions**; the integration cannot inspect its administrative settings.
 - [Recorded CI evidence](docs/testing/CI-EVIDENCE.md)
 - [Historical M0/M1 checklist](docs/testing/M0-M1-device-checklist.md)
 - [M2 device checklist — not yet run](docs/testing/M2-device-checklist.md)
+- [M2 decision record](docs/decisions/0002-M2-position-and-gestures.md)
+- [M2 CI evidence](docs/testing/M2-CI-EVIDENCE.md)
 
-M2 commit (a) adds eight gesture-classification JVM tests to the 16 M1 tests.
-These are not instrumentation or physical-device tests. Packaged permissions are checked
-in CI. M3+ work is deliberately not implemented.
+The suite contains 64 JVM tests for gesture classification, coordinate clamping,
+edge selection, display restoration, process-local runtime state and real temporary-
+file DataStore round trips/corruption recovery. These are not instrumentation or
+physical-device tests. CI checks packaged permissions and requires all five JVM
+suites with at least 64 tests, zero failures, errors or skips. M3+ is not implemented.
 
 ## M2 dependencies
 

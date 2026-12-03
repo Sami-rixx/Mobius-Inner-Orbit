@@ -28,9 +28,9 @@ scale, orientation and observations. Test in Chrome, WhatsApp and Termux.
 - [ ] Disable during drag leaves no ghost window or queued update crash.
 - [ ] Repeated enable does not duplicate windows. Screen off/on remains safe.
 
-Commit (a) has no disk persistence: disable/re-enable uses the default position.
-Persistence/restoration acceptance must be added with commit (b), not inferred
-from a passing drag build. M3+ gestures/content/features remain absent.
+The intermediate commit (a) had no disk persistence. Use the latest verification
+APK for the persistence tests below; do not infer them from the drag-only artifact.
+M3+ gestures/content/features remain absent.
 
 ## M2 commit (b) — persistence/recovery, NOT device accepted
 
@@ -60,3 +60,35 @@ Only completed drag releases are saved. Display-only transforms do not overwrite
 the canonical release anchor, so repeated rotations do not accumulate rounding.
 Application-scoped ordered writes survive service disable, but force-stopping or
 power loss before an asynchronous write becomes durable can lose that latest write.
+
+
+## M2 commit (c) — additional regression/edge cases
+
+- [ ] Rapid tap/release followed by drag: no retained press/long-press timeout.
+- [ ] Hold just below/above long-press timeout, then release: no product action.
+- [ ] Tap or long press at either rounded corner: no movement unless slop is crossed.
+- [ ] Drag out and back to the start before release: treated as drag, not tap.
+- [ ] Release near screen midpoint: edge selection is stable (exact tie → right).
+- [ ] Multi-touch/cancel, then start a fresh drag: fresh gesture uses its own origin.
+- [ ] Repeat rotations without dragging: return to original released edge/y.
+- [ ] After changing display size/density or navigation mode, saved position remains
+      visible with the same measured pill footprint, not an oversized hit region.
+- [ ] Confirm no new sound/haptics, expansion, editing, content/rotation or Workshop.
+- [ ] Observe drag responsiveness and idle CPU; record measurements rather than
+      inferring smoothness or battery behavior from frame-coalescing source code.
+
+For malformed files/coordinates, JVM tests cover invalid metadata, missing/wrongly
+typed keys, extremes, schema versions and corrupt Preferences DataStore recovery.
+Do not edit private app files on the phone or grant new permissions just to force
+those cases. Real service/input behavior still requires the physical checks above.
+
+### Founder M2 acceptance
+
+- APK source commit / run / SHA-256:
+- Drag/tap classification: pending
+- Safe-area bounds / adjacent-key regression: pending
+- Disable/re-enable / manual restart restoration: pending
+- Orientation/display changes: pending
+- Bugs/measurements:
+
+M2 is **not device-accepted** until the founder records results. M3 remains blocked.

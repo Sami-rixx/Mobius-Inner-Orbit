@@ -12,7 +12,7 @@ android {
         applicationId = "com.mobiusmuse.innerorbit"
         minSdk = 26
         targetSdk = 33
-        versionCode = 5
+        versionCode = 6
         versionName = "0.2.0-m2"
     }
 
@@ -24,12 +24,12 @@ android {
         jvmTarget = "17"
     }
     lint {
-        // M0/M1 lint findings remain visible but never prevent APK delivery.
+        // Prototype lint findings remain visible but never prevent APK delivery.
         abortOnError = false
     }
 }
 
-// JVM-only checks of geometry/runtime bookkeeping, not Android or device acceptance.
+// JVM-only gesture, geometry, runtime and DataStore checks, not device acceptance.
 dependencies {
     // M2 position persistence, per approved architecture; no content storage yet.
     implementation("androidx.datastore:datastore-preferences:1.1.7")

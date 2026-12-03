@@ -69,4 +69,73 @@ class IslandGestureTest {
         input.down(100f, 100f, 0)
         assertEquals(IslandGesture.Release.DRAG, input.up(150f, 100f, 100))
     }
+
+    @Test fun pendingStateAloneDoesNotMakeShortHoldALongPress() {
+        val input = gesture()
+        input.down(100f, 100f, 0)
+        input.awaitLongPress()
+        assertEquals(IslandGesture.Release.TAP, input.up(100f, 100f, 200))
+    }
+
+    @Test fun longPressThresholdIsInclusive() {
+        val input = gesture()
+        input.down(100f, 100f, 10)
+        assertEquals(IslandGesture.Release.LONG_PRESS, input.up(100f, 100f, 510))
+    }
+
+    @Test fun delayedLongPressArmDoesNotOverrideDrag() {
+        val input = gesture()
+        input.down(100f, 100f, 0)
+        input.move(150f, 100f)
+        input.awaitLongPress()
+        assertEquals(IslandGesture.State.DRAGGING, input.state)
+    }
+
+    @Test fun delayedTimeoutAfterCancelDoesNothing() {
+        val input = gesture()
+        input.down(100f, 100f, 0)
+        input.cancel()
+        input.awaitLongPress()
+        assertEquals(IslandGesture.State.IDLE, input.state)
+    }
+
+    @Test fun motionWithoutDownDoesNothing() {
+        val input = gesture()
+        assertNull(input.move(500f, 500f))
+        assertEquals(IslandGesture.Release.NONE, input.up(500f, 500f, 100))
+    }
+
+    @Test fun negativeScreenDeltaPreservesDirection() {
+        val input = gesture()
+        input.down(500f, 500f, 0)
+        assertEquals(IslandGesture.Delta(-100f, -200f), input.move(400f, 300f))
+    }
+
+    @Test fun nextDownResetsPreviousDragReference() {
+        val input = gesture()
+        input.down(500f, 500f, 0)
+        input.move(400f, 300f)
+        input.down(20f, 40f, 200)
+        assertEquals(IslandGesture.Delta(20f, 0f), input.move(40f, 40f))
+    }
+
+    @Test fun nonFiniteDownNeverArmsGesture() {
+        val input = gesture()
+        input.down(Float.NaN, 100f, 0)
+        assertEquals(IslandGesture.State.IDLE, input.state)
+        input.down(100f, Float.POSITIVE_INFINITY, 0)
+        assertEquals(IslandGesture.State.IDLE, input.state)
+    }
+
+    @Test fun nonFiniteUpResetsGestureWithoutReleaseAction() {
+        val input = gesture()
+        input.down(100f, 100f, 0)
+        input.move(150f, 100f)
+        assertEquals(IslandGesture.Release.NONE, input.up(Float.NaN, 100f, 100))
+        assertEquals(IslandGesture.State.IDLE, input.state)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun invalidTouchSlopIsRejected() { IslandGesture(Float.NaN, 500) }
+
 }

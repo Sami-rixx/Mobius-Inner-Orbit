@@ -34,6 +34,9 @@ internal object PositionPersistence {
         } catch (error: IOException) {
             Log.w(OverlayService.TAG, "Position read failed; using safe default", error)
             null
+        } catch (error: SecurityException) {
+            Log.w(OverlayService.TAG, "Position read blocked; using safe default", error)
+            null
         }
     }
 
@@ -47,6 +50,8 @@ internal object PositionPersistence {
                 Log.i(OverlayService.TAG, "Settled island position saved")
             } catch (error: IOException) {
                 Log.w(OverlayService.TAG, "Position write failed; last durable position retained", error)
+            } catch (error: SecurityException) {
+                Log.w(OverlayService.TAG, "Position write blocked; last durable position retained", error)
             }
         }
     }

@@ -51,8 +51,12 @@ internal class IslandView(context: Context) : View(context) {
                 gesture.move(event.rawX, event.rawY)?.let { dragListener?.onDrag(it) }
                 when (gesture.up(event.rawX, event.rawY, event.eventTime)) {
                     IslandGesture.Release.DRAG -> dragListener?.onRelease()
-                    IslandGesture.Release.TAP -> performClick()
-                    else -> Unit // Long press remains inert until explicitly approved in M3.
+                    IslandGesture.Release.TAP -> {
+                        dragListener?.onCancel() // Release press bookkeeping without moving/saving.
+                        performClick()
+                    }
+                    IslandGesture.Release.LONG_PRESS -> dragListener?.onCancel()
+                    else -> Unit
                 }
             }
             MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_UP -> cancelGesture()
@@ -67,7 +71,9 @@ internal class IslandView(context: Context) : View(context) {
 
     fun cancelGesture() {
         removeCallbacks(armLongPress)
-        if (gesture.cancel()) dragListener?.onCancel()
+        val active = gesture.state != IslandGesture.State.IDLE
+        gesture.cancel()
+        if (active) dragListener?.onCancel()
     }
 
     override fun onDetachedFromWindow() {
