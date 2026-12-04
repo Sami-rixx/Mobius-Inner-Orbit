@@ -16,8 +16,8 @@ android {
         applicationId = "com.mobiusmuse.innerorbit"
         minSdk = 26
         targetSdk = 33
-        versionCode = 27
-        versionName = "0.9.0-m9-audit"
+        versionCode = 28
+        versionName = "0.9.0-m9-beta"
     }
 
     signingConfigs {
@@ -27,6 +27,17 @@ android {
             keyAlias = signingInput("ANDROID_DEV_KEY_ALIAS")
             keyPassword = signingInput("ANDROID_DEV_KEY_PASSWORD")
             storeType = "JKS"
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            // Direct-distribution beta: keep the established identity for in-place founder updates.
+            // This is NOT a claim of a separate production/Play signing identity.
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            isJniDebuggable = false
+            isMinifyEnabled = false // Preserve tested code/resources; shrinking is a separate validation exercise.
         }
     }
 

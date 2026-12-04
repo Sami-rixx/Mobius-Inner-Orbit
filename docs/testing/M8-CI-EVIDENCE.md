@@ -1,6 +1,9 @@
 # M8 visual refinement — CI evidence
 
-M1–M7 founder-accepted. M8 physical RS4 visual gates pending; M9 unimplemented.
+M1–M8 now founder-accepted. M8 founder confirmed dimensional glass/highlights/
+shadows, Source Serif4 at13sp, low-opacity reading contrast, smooth270ms transitions
+and intact M1–M7. Historical CI/agent limitations below remain accurate; M9 now
+proceeds under separate authorization and evidence.
 
 | Increment | Commit | CI run | Result |
 |---|---|---|---|

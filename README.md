@@ -3,7 +3,7 @@
 A private, offline native Android thought companion, carried in a very small Deep
 Muse Blue island. [Founder note](docs/Founder_note.) and
 [approved architecture](docs/architecture/Mobius-Inner-Orbit-Architecture-v1.0.md)
-remain unchanged.
+guide implementation; the architecture now includes an M9 implementation/status addendum.
 
 ## Milestone status
 
@@ -20,8 +20,38 @@ identified Google Play Protect silently intercepting installation; the trusted-d
 workaround and immediate protection re-enable guidance are in PHONE-INSTALL.md.
 **M6 Settings/controls and M7 are founder-accepted.** M7 results include successful
 installation, explicit Enable intent, Previous/Next, screen-off/expanded rotation
-pauses and BOOT_COMPLETED restoration after reboot. **M8 visual refinement is
-implemented for physical verification; M9 remains out of scope.**
+pauses and BOOT_COMPLETED restoration after reboot. **M8 is founder-accepted:** dimensional glass/highlights/shadows, legible Source Serif4
+at13sp, protected low-opacity contrast, smooth270ms transitions and intact M1–M7.
+**M9 Beta Readiness is implemented for founder verification, not yet physically accepted.**
+
+## M9 Beta readiness and brand polish
+
+- Workshop: Deep Muse Blue dark native theme, warm white/gold text, Source Serif4
+  headings, sans body, inset gold-outlined/ripple buttons and consistent spacing.
+  Existing routes/forms/live updates retained. No new functional features/dependencies.
+- Native Workshop buttons/sliders/toggles/fields/spinners have48dp minimum heights,
+  headings/field labels/live feedback and contextual row action names. Expanded
+  Previous/Next now48×48dp at default bounds. Collapsed34–36dp and very small safe
+  areas remain a documented target-size exception: no enlarged invisible window.
+- JSON uses bounded5MiB reads/writes, backup-before-primary fsync+atomic rename,
+  serialized transactions, corruption/backup recovery, future-schema refusal and
+  disk-before-publication. Fault/concurrency tests, not a power-loss durability claim.
+- Rapid-command tests verify serialized durable Enable/Disable, failure handling
+  and no restart loop. Service rechecks latest enabled intent before attaching.
+  Actual OEM windows/service lifecycle stress remains a physical Beta gate.
+- Founder confirmed exactly **four** approved permissions (boot needed for accepted
+  M7 recovery): overlay, foreground service, notifications, RECEIVE_BOOT_COMPLETED.
+  CI audits source+both packaged APKs; absolutely no INTERNET. No analytics/tracking
+  or network runtime API/SDK found; scoped source/dependency/known-tracker DEX gates
+  and reports explain limits. No accessibility service/capture/wakelock/app inspection.
+- Final code28/name0.9.0-m9-beta, above accepted M8 code25. Both diagnostic debug and
+  **non-debuggable release** APKs use the established founder-managed development
+  certificate for in-place direct-beta upgrades, NOT a new production/Play identity.
+- [Release generation](docs/testing/RELEASE.md) · [Beta checklist](docs/testing/M9-device-checklist.md)
+  · [CI evidence](docs/testing/M9-CI-EVIDENCE.md). Artifact **mobius-inner-orbit-beta-apks**:
+  preferred **release/app-release.apk**, debug APK, per-variant hashes/signatures/
+  permissions/runtime/privacy reports, JUnit XML, lint reports and20+ off-device PNGs.
+  Build evidence is not actual RS4 TalkBack/FPS/CPU/battery evidence.
 
 ## M8 Visual refinement
 
@@ -96,7 +126,7 @@ Install OVER M5 without uninstall/data-clear; report any loop rather than assume
   Domain model fields remain unchanged. Do not install old M4 over schema-2 data.
 - Focused JVM tests cover routing/drafts, CRUD/migration/failure/restart and the
   observable selection path used by the service. M5 UI/live-update acceptance is
-  founder-reported; M6 controls are also founder-accepted; M7 has since been founder-accepted; M8 physical verification remains pending.
+  founder-reported; M6 controls are also founder-accepted; M7 has since been founder-accepted; M8 is now founder-accepted; M9 physical verification remains pending.
   [M5 checklist](docs/testing/M5-device-checklist.md),
   [decision](docs/decisions/0006-M5-workshop.md).
 
@@ -140,7 +170,7 @@ be detected. M7 adds best-effort sticky/boot recovery, never a force-stop/OEM su
 - GitHub-hosted Ubuntu 24.04 builds, no phone compilation needed.
 - Stable founder-managed development signing is mandatory, verified before Gradle
   and on the finished APK. Missing secrets/fingerprint mismatch fail closed.
-- No key in Git/cache/artifacts, no release keystore or fresh debug-key fallback.
+- No key in Git/cache/artifacts, no new production keystore or fresh debug-key fallback. M9 release uses the same pinned development identity.
   Trusted branch pushes/manual runs only; no signing untrusted PR code.
 - Every successful delivery uses actions/upload-artifact@v4 with stable name
   **mobius-inner-orbit-debug-apk**, requesting 30-day retention.
@@ -170,10 +200,14 @@ action-routing suites: final M5 run passed 221 tests across 18 suites (CI gate
 evidence. Final M6 passed259 JVM tests across21 suites plus10 Python signing/version
 policy tests. Final M7 passed310 JVM tests across26 suites plus10 Python policy tests;
 exact source/APK/checksum are in M7 CI evidence.
-They do not test actual WindowManager/native Views/permission UI/installer/OEM policy.
-Do not equate a green build with M8 physical visual/legibility/animation/performance acceptance.
+M8/M9 additionally exercise native Views/resource/Canvas rendering in Robolectric;
+they do not prove physical WindowManager/permission UI/installer/OEM policy.
+Do not equate a green build with M9 physical accessibility/lifecycle/upgrade/performance acceptance.
 
 - [Phone installation and logs](docs/testing/PHONE-INSTALL.md)
+- [M9 device checklist](docs/testing/M9-device-checklist.md)
+- [M9 release generation](docs/testing/RELEASE.md)
+- [M9 CI evidence](docs/testing/M9-CI-EVIDENCE.md)
 - [M8 device checklist](docs/testing/M8-device-checklist.md)
 - [M8 CI evidence](docs/testing/M8-CI-EVIDENCE.md)
 - [M7 device checklist](docs/testing/M7-device-checklist.md)

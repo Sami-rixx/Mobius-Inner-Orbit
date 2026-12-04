@@ -7,14 +7,15 @@ API 26+ compatibility is a build floor, not a claim of testing other devices.
 
 1. Sign in to GitHub in Chrome and open
    <https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions>.
-2. Select **Android Debug APK** and the successful run for the intended source
+2. Select **Android Beta APKs** and the successful run for the intended source
    commit/branch. M0 scaffold runs validate delivery only. Use the latest successful
-   M8 final verification run linked in M8-CI-EVIDENCE.md for Workshop and M1–M4 regressions.
-3. Under **Artifacts**, download **mobius-inner-orbit-debug-apk**. If mobile GitHub
+   M9 final verification run linked in M9-CI-EVIDENCE.md.
+3. Under **Artifacts**, download **mobius-inner-orbit-beta-apks**. If mobile GitHub
    hides this section, enable Chrome's **Desktop site**.
-4. Extract the ZIP with the phone's file manager. It contains `app-debug.apk`,
-   `SHA256SUMS`, `build-evidence.txt`, and `assemble-metrics.txt`.
-5. Open `app-debug.apk`. If prompted, allow **Install unknown apps** for the file
+4. Extract the ZIP. Preferred Beta: `release/app-release.apk` with its own
+   `release/SHA256SUMS` and signature/privacy/permissions/release-policy evidence.
+   Root `app-debug.apk` is the diagnostic variant. Both retain the accepted signer.
+5. Verify the selected APK's hash/certificate, then open `release/app-release.apk`. If prompted, allow **Install unknown apps** for the file
    manager/browser opening it, then return and install. Do not bypass unexplained
    security warnings; first check the repository, run, source commit and checksum.
 6. Open **Inner Orbit**. Overlay permission is separate from APK installation.
@@ -40,7 +41,8 @@ intentionally clears private JSON/DataStore. Do not clear app data or rotate the
 signing key during update testing. Record Android installation errors rather than
 assuming an incompatible update is acceptable now that data persists.
 
-No release key or Play signing policy is introduced. The founder must retain an
+M9 adds a non-debuggable release build type using this same development identity;
+no new production key or Play signing policy is introduced. See RELEASE.md. The founder must retain an
 encrypted signing-key/password backup; these are never downloadable APK artifacts.
 
 ## Log access without a USB development computer

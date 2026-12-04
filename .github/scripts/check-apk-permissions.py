@@ -1,8 +1,9 @@
 """Check packaged permission declarations, not just the source manifest."""
+import os
 from pathlib import Path
 import re
 
-permissions = Path("build/distribution/apk-permissions.txt").read_text(encoding="utf-8")
+permissions = Path(os.environ.get("AUDIT_DIR", "build/distribution")) .joinpath("apk-permissions.txt").read_text(encoding="utf-8")
 actual = set(re.findall(r"uses-permission(?:-sdk-\d+)?: name='([^']+)'", permissions))
 expected = {
     "android.permission.SYSTEM_ALERT_WINDOW",

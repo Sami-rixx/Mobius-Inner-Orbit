@@ -1,4 +1,4 @@
-name: Android Debug APK
+name: Android Beta APKs
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   debug-apk:
-    name: Build and publish debug APK
+    name: Build and publish beta APKs
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -29,7 +29,11 @@ jobs:
           java-version: '17'
 
       - name: Test fail-closed signing policy with synthetic fixtures
-        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+        shell: bash
+        run: |
+          mkdir -p build/distribution
+          set -o pipefail
+          python3 -m unittest discover -s .github/scripts -p 'test_*.py' 2>&1 | tee build/distribution/Python-policy-tests.txt
 
       - name: Restore required development signing identity
         shell: bash
@@ -106,14 +110,17 @@ jobs:
           python3 .github/scripts/report-unit-tests.py
 
       - name: Record resolved offline runtime dependencies
-        run: ./gradlew --no-daemon --console=plain :app:dependencies --configuration debugRuntimeClasspath > build/distribution/runtime-dependencies.txt
+        run: |
+          ./gradlew --no-daemon --console=plain :app:dependencies --configuration debugRuntimeClasspath > build/distribution/runtime-dependencies.txt
+          mkdir -p build/distribution/release
+          ./gradlew --no-daemon --console=plain :app:dependencies --configuration releaseRuntimeClasspath > build/distribution/release/runtime-dependencies.txt
 
       - name: Run lint (non-blocking prototype checks)
         continue-on-error: true
         run: ./gradlew --no-daemon --console=plain :app:lintDebug
 
-      - name: Assemble debug APK
-        run: /usr/bin/time -v -o build/distribution/assemble-metrics.txt ./gradlew --no-daemon --console=plain :app:assembleDebug
+      - name: Assemble debug and release beta APKs
+        run: /usr/bin/time -v -o build/distribution/assemble-metrics.txt ./gradlew --no-daemon --console=plain :app:assembleDebug :app:assembleRelease
 
       - name: Validate and stage APK
         shell: bash
@@ -142,10 +149,34 @@ jobs:
           cat SHA256SUMS >> build-evidence.txt
           echo "::notice title=APK SHA-256::$(cat SHA256SUMS)"
 
+      - name: Validate and stage non-debuggable release APK
+        shell: bash
+        run: |
+          export AUDIT_APK=app/build/outputs/apk/release/app-release.apk
+          export AUDIT_DIR=build/distribution/release
+          test -s "$AUDIT_APK"
+          unzip -tq "$AUDIT_APK"
+          unzip -l "$AUDIT_APK" | grep -q classes.dex
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$AUDIT_APK" > "$AUDIT_DIR/apk-signature.txt"
+          python3 .github/scripts/verify-development-certificate.py --apk-report "$AUDIT_DIR/apk-signature.txt"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$AUDIT_APK" > "$AUDIT_DIR/apk-badging.txt"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$AUDIT_APK" > "$AUDIT_DIR/apk-permissions.txt"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$AUDIT_APK" AndroidManifest.xml > "$AUDIT_DIR/manifest-tree.txt"
+          python3 .github/scripts/check-apk-version.py
+          python3 .github/scripts/check-apk-permissions.py
+          python3 .github/scripts/check-visual-assets.py
+          python3 .github/scripts/audit-privacy.py
+          python3 .github/scripts/check-release.py
+          mkdir -p build/distribution/lint
+          cp app/build/reports/lint-results-debug.* build/distribution/lint/
+          cp "$AUDIT_APK" "$AUDIT_DIR/app-release.apk"
+          (cd "$AUDIT_DIR" && sha256sum app-release.apk | tee SHA256SUMS)
+          echo "::notice title=Release APK SHA-256::$(cat "$AUDIT_DIR/SHA256SUMS")"
+
       - name: Publish downloadable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: mobius-inner-orbit-debug-apk
+          name: mobius-inner-orbit-beta-apks
           path: build/distribution/
           if-no-files-found: error
           retention-days: 30
@@ -154,11 +185,11 @@ jobs:
         shell: bash
         run: |
           {
-            echo '## Debug APK published'
+            echo '## M9 beta debug and release APKs published'
             echo "Source: \`$GITHUB_SHA\`"
-            echo 'Artifact: **mobius-inner-orbit-debug-apk** (requested retention: 30 days).'
+            echo 'Artifact: **mobius-inner-orbit-beta-apks** (requested retention: 30 days).'
             echo 'M0-only commits are pipeline validation, not island/device acceptance.'
-            echo 'Download the artifact ZIP, extract app-debug.apk, and install on the phone.'
+            echo 'Download ZIP: release/app-release.apk is the non-debuggable direct-distribution beta; app-debug.apk is for diagnostics. Same pinned development identity, not a Play release.'
             echo 'See docs/testing/PHONE-INSTALL.md for permissions, signing caveats and log access.'
             echo '```text'
             cat build/distribution/SHA256SUMS

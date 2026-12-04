@@ -1,4 +1,4 @@
-# M8 RS4 visual refinement — physical results pending
+# M8 RS4 visual refinement — founder accepted
 
 Final M8: code25/name0.8.0-m8, source55ffc43.
 [APK +17 off-device render previews](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47325732658/artifacts/15837324491).
@@ -58,3 +58,11 @@ not agent-run tests. M8 only: no M9 beta readiness or later scope.
 Record source/run/APK SHA, RS4 firmware, font/display scaling, Android animation
 scale, opacity/size/font combinations, background app/content and visual issues.
 M8 physical acceptance is pending until founder review; no M9 readiness claim.
+
+## Subsequent founder acceptance (2026-12-03)
+
+Founder explicitly accepted layered glass/highlights/shadows and dimensional feel,
+Source Serif4 legibility at13sp, low-opacity localized reading layer, smooth precise
+270ms transitions and intact M1–M7. These are founder observations, not agent-run
+tests. Original granular boxes remain unaltered rather than inventing detailed
+measurements/scenarios not reported. M9 Beta Readiness is now authorized separately.

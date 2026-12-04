@@ -1,4 +1,5 @@
 """Check the packaged app identity/version against source and the accepted M8 floor."""
+import os
 from pathlib import Path
 import re
 
@@ -17,5 +18,5 @@ def verify(badging: str, source: str):
 
 
 if __name__ == "__main__":
-    result = verify(Path("build/distribution/apk-badging.txt").read_text(), Path("app/build.gradle.kts").read_text())
+    result = verify(Path(os.environ.get("AUDIT_DIR", "build/distribution")) .joinpath("apk-badging.txt").read_text(), Path("app/build.gradle.kts").read_text())
     print(f"::notice title=Packaged update version::{result}")

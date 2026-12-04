@@ -1,4 +1,6 @@
 """Blocking, scoped offline-app audit. Static gates are evidence, not a proof about all possible code."""
+import os
+import sys
 from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
@@ -40,12 +42,18 @@ def verify_dependencies(text):
     return sorted(groups)
 
 if __name__ == "__main__":
+    def diagnostic(kind, value, tb):
+        message = str(value).replace("%", "%25").replace("\n", "%0A").replace("\r", "%0D")
+        print(f"::error title=Privacy gate failure::{kind.__name__}: {message}")
+        sys.__excepthook__(kind, value, tb)
+    sys.excepthook = diagnostic
+    output = Path(os.environ.get("AUDIT_DIR", "build/distribution"))
     verify_manifest(Path("app/src/main/AndroidManifest.xml").read_text())
     sources = sorted(Path("app/src/main").rglob("*.kt"))
     for source in sources:
         verify_code(source.read_text())
-    groups = verify_dependencies(Path("build/distribution/runtime-dependencies.txt").read_text())
-    apk = Path("build/distribution/app-debug.apk")
+    groups = verify_dependencies((output / "runtime-dependencies.txt").read_text())
+    apk = Path(os.environ.get("AUDIT_APK", "build/distribution/app-debug.apk"))
     with zipfile.ZipFile(apk) as archive:
         for name in archive.namelist():
             assert not name.lower().endswith((".jks", ".keystore", ".p12", ".pfx")), "Private key file in APK"
@@ -59,5 +67,5 @@ if __name__ == "__main__":
         f"Resolved runtime dependency groups: {groups}\n"
         "No network/analytics/inspection APIs found by source gate; known tracker DEX signatures absent.\n"
         "Packaged permissions independently checked via aapt. Manual review remains required for obfuscated/custom code.\n")
-    Path("build/distribution/privacy-audit.txt").write_text(report)
+    (output / "privacy-audit.txt").write_text(report)
     print("::notice title=M9 privacy audit::Exactly four source/packaged permissions; no INTERNET; offline runtime API/dependency/known-tracker DEX gates passed")
