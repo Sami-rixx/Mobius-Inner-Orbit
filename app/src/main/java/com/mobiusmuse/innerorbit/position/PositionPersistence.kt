@@ -27,10 +27,10 @@ internal object PositionPersistence {
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var pendingSave: Job? = null
 
-    suspend fun load(context: Context): IslandPosition? {
+    suspend fun load(context: Context, resetRevision: Long = 0): IslandPosition? {
         pendingSave?.join()
         return try {
-            DataStorePositionRepository(context.applicationContext.positionDataStore).load()
+            DataStorePositionRepository(context.applicationContext.positionDataStore).load(resetRevision)
         } catch (error: IOException) {
             Log.w(OverlayService.TAG, "Position read failed; using safe default", error)
             null
@@ -40,13 +40,13 @@ internal object PositionPersistence {
         }
     }
 
-    fun save(context: Context, position: IslandPosition) {
+    fun save(context: Context, position: IslandPosition, resetRevision: Long = 0) {
         val app = context.applicationContext
         val previous = pendingSave
         pendingSave = applicationScope.launch {
             previous?.join()
             try {
-                DataStorePositionRepository(app.positionDataStore).save(position)
+                DataStorePositionRepository(app.positionDataStore).save(position, resetRevision)
                 Log.i(OverlayService.TAG, "Settled island position saved")
             } catch (error: IOException) {
                 Log.w(OverlayService.TAG, "Position write failed; last durable position retained", error)

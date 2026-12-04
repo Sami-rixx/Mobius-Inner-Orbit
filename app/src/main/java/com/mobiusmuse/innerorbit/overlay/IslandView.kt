@@ -18,12 +18,23 @@ import android.view.ViewConfiguration
 import com.mobiusmuse.innerorbit.R
 import com.mobiusmuse.innerorbit.settings.IslandAppearance
 import android.util.TypedValue
+import android.view.HapticFeedbackConstants
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
 /** One custom-drawn surface; native expanded text/button children stay inside its actual window. */
 internal class IslandView(context: Context, initialContent: IslandContent) : FrameLayout(context) {
+    private var hapticsEnabled = false
+    fun setHaptics(enabled: Boolean) {
+        hapticsEnabled = enabled
+        isHapticFeedbackEnabled = enabled
+        collapseButton.isHapticFeedbackEnabled = enabled
+        workshopButton.isHapticFeedbackEnabled = enabled
+    }
+    private fun feedback(long: Boolean = false) {
+        if (hapticsEnabled) performHapticFeedback(if (long) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.CLOCK_TICK)
+    }
     private var appearance = IslandAppearance()
     fun setAppearance(value: IslandAppearance) {
         appearance = value.safe()
@@ -91,7 +102,7 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
         minimumHeight = 0
         setPadding(dp(8), 0, dp(8), 0)
         backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(7, 26, 77))
-        setOnClickListener { if (!inputBlocked) onCollapse?.invoke() }
+        setOnClickListener { if (!inputBlocked) { feedback(); onCollapse?.invoke() } }
     }
 
     private val workshopButton = Button(context).apply {
@@ -101,7 +112,7 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
         minHeight = 0; minimumHeight = 0
         setPadding(dp(4), 0, dp(4), 0)
         backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(7, 26, 77))
-        setOnClickListener { if (!inputBlocked) onWorkshop?.invoke() }
+        setOnClickListener { if (!inputBlocked) { feedback(); onWorkshop?.invoke() } }
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
@@ -205,13 +216,14 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
 
     override fun performClick(): Boolean {
         super.performClick()
-        if (!inputBlocked && !stableExpanded) onExpand?.invoke()
+        if (!inputBlocked && !stableExpanded) { feedback(); onExpand?.invoke() }
         return true
     }
 
     override fun performLongClick(): Boolean {
         if (inputBlocked || stableExpanded) return false
         super.performLongClick()
+        feedback(long = true)
         onWorkshop?.invoke()
         return true
     }
@@ -269,6 +281,7 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
         // Input is confined to our tiny rectangular window; no keyboard focus.
         isClickable = true
         isLongClickable = true
+        setHaptics(false)
         isFocusable = false
         refreshTypography()
     }

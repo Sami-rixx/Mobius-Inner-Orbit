@@ -129,6 +129,10 @@ internal class WorkshopStore(
             } finally { mutable.value = mutable.value.copy(busy = false) }
         }
     }
+    fun setBehaviour(setting: com.mobiusmuse.innerorbit.settings.BehaviourSetting, enabled: Boolean) =
+        action { settingsRepository.setBehaviour(setting, enabled) }
+    fun resetPosition() = action { settingsRepository.requestPositionReset() }
+
     private val appearanceWrites = mutableMapOf<com.mobiusmuse.innerorbit.settings.AppearanceSetting, kotlinx.coroutines.Job>()
     fun setAppearance(setting: com.mobiusmuse.innerorbit.settings.AppearanceSetting, value: Float) {
         appearanceWrites.remove(setting)?.cancel()

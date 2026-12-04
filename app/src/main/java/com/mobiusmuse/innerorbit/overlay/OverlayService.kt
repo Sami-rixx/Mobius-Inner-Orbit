@@ -34,6 +34,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 
 class OverlayService : Service() {
+    private var positionRevision = 0L
     private var controller: IslandWindowController? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var attachment: Job? = null
@@ -114,7 +115,8 @@ class OverlayService : Service() {
             graph.affirmations.initialize()
             val settings = graph.settings.settings.first()
             val selected = graph.affirmations.current(settings)
-            val saved = PositionPersistence.load(applicationContext)
+            positionRevision = settings.positionResetRevision
+            val saved = PositionPersistence.load(applicationContext, positionRevision)
             currentCoroutineContext().ensureActive()
             if (!Settings.canDrawOverlays(this)) {
                 fail(getString(R.string.overlay_permission_missing))
@@ -122,7 +124,7 @@ class OverlayService : Service() {
             }
             controller = IslandWindowController(this, saved, IslandContent.from(this, selected),
                 initialAppearance = settings.appearance,
-                onSettled = { PositionPersistence.save(applicationContext, it) },
+                onSettled = { PositionPersistence.save(applicationContext, it, positionRevision) },
                 onFailure = { fail(getString(R.string.overlay_failed), it) },
                 onPresentation = { OverlayRuntime.publishPresentation(it) },
                 onOpenWorkshop = {
@@ -136,13 +138,19 @@ class OverlayService : Service() {
                 },
             )
             controller?.show()
+            controller?.updateBehaviour(settings.behaviour)
             OverlayRuntime.publish(OverlayRuntime.Phase.ON)
             Log.i(TAG, "Repository content attached; foreground service active")
             combine(observeContent(graph.affirmations, graph.settings), graph.settings.settings) { selectedContent, preferences ->
-                IslandContent.from(this, selectedContent) to preferences.appearance
-            }.collect { (content, appearance) ->
-                controller?.updateAppearance(appearance)
+                IslandContent.from(this, selectedContent) to preferences
+            }.collect { (content, preferences) ->
+                controller?.updateAppearance(preferences.appearance)
+                controller?.updateBehaviour(preferences.behaviour)
                 controller?.updateContent(content)
+                if (preferences.positionResetRevision != positionRevision) {
+                    positionRevision = preferences.positionResetRevision
+                    controller?.resetPosition()
+                }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -19,6 +20,12 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
             values[FAVOURITES] = current.favouritesOnly
         }
     }
+    override suspend fun setBehaviour(setting: BehaviourSetting, enabled: Boolean) {
+        store.edit { it[behaviourKey(setting)] = enabled }
+    }
+    override suspend fun requestPositionReset() {
+        store.edit { it[RESET] = PositionResetRevision.next(decode(it).positionResetRevision) }
+    }
     override suspend fun setAppearance(setting: AppearanceSetting, value: Float) {
         store.edit { it[appearanceKey(setting)] = setting.bounded(value) }
     }
@@ -29,6 +36,15 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
     override suspend fun setFavouritesOnly(enabled: Boolean) { store.edit { it[FAVOURITES] = enabled } }
 
     companion object {
+        private val RESET = longPreferencesKey("positionResetRevision")
+        private fun behaviourKey(setting: BehaviourSetting) = booleanPreferencesKey(when (setting) {
+            BehaviourSetting.HAPTICS -> "hapticsEnabled"
+            BehaviourSetting.BATTERY_CONSCIOUS -> "batteryConsciousMode"
+            BehaviourSetting.HIDE_IN_LANDSCAPE -> "hideInLandscape"
+            BehaviourSetting.AUTOMATIC_ROTATION -> "automaticRotationEnabled"
+        })
+        private fun behaviourValue(values: Preferences, setting: BehaviourSetting) =
+            try { values[behaviourKey(setting)] ?: false } catch (_: ClassCastException) { false }
         private val ACTIVE = stringPreferencesKey("activeCollectionId")
         private val FAVOURITES = booleanPreferencesKey("favouritesOnly")
         private fun appearanceKey(setting: AppearanceSetting) = floatPreferencesKey(when (setting) {
@@ -42,7 +58,10 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
             val favourites = try { values[FAVOURITES] } catch (_: ClassCastException) { null }
             return ContentSettings(active ?: defaults.activeCollectionId, favourites ?: false, IslandAppearance(
                 appearanceValue(values, AppearanceSetting.OPACITY), appearanceValue(values, AppearanceSetting.SIZE),
-                appearanceValue(values, AppearanceSetting.FONT)))
+                appearanceValue(values, AppearanceSetting.FONT)), IslandBehaviour(
+                    behaviourValue(values, BehaviourSetting.HAPTICS), behaviourValue(values, BehaviourSetting.BATTERY_CONSCIOUS),
+                    behaviourValue(values, BehaviourSetting.HIDE_IN_LANDSCAPE), behaviourValue(values, BehaviourSetting.AUTOMATIC_ROTATION)),
+                try { (values[RESET] ?: 0L).coerceAtLeast(0) } catch (_: ClassCastException) { 0L })
         }
     }
 }

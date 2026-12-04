@@ -15,6 +15,8 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
 import com.mobiusmuse.innerorbit.settings.IslandAppearance
+import com.mobiusmuse.innerorbit.settings.IslandBehaviour
+import android.content.res.Configuration
 import com.mobiusmuse.innerorbit.position.DisplayConfiguration
 import com.mobiusmuse.innerorbit.position.IslandPosition
 import com.mobiusmuse.innerorbit.position.PositionRestoration
@@ -39,6 +41,8 @@ internal class IslandWindowController(
     } else serviceContext
     private val manager = context.getSystemService(WindowManager::class.java)
     private var view: IslandView? = null
+    private var behaviour = IslandBehaviour()
+    private var hidden = false
     private var appearance = initialAppearance.safe()
     private var pendingAppearance: IslandAppearance? = null
     private var content = initialContent
@@ -83,6 +87,32 @@ internal class IslandWindowController(
     fun updateContent(next: IslandContent) {
         pendingContent = next
         applyPendingContent()
+    }
+
+    fun updateBehaviour(next: IslandBehaviour) {
+        behaviour = next
+        view?.setHaptics(next.hapticsEnabled)
+        applyVisibility()
+    }
+    private fun applyVisibility() {
+        val island = view ?: return
+        val shouldHide = behaviour.hidden(context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
+        if (hidden == shouldHide) return
+        if (shouldHide) collapseImmediately()
+        val layout = params ?: return
+        hidden = shouldHide
+        island.visibility = if (hidden) View.INVISIBLE else View.VISIBLE
+        layout.flags = if (hidden) layout.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            else layout.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        try { manager.updateViewLayout(island, layout) } catch (error: RuntimeException) { onFailure(error) }
+    }
+    fun resetPosition() {
+        anchor = null
+        preferredEdge = IslandGeometry.Edge.RIGHT
+        updateConfiguration()
+        val settled = collapsedHome ?: return
+        anchor = IslandPosition(settled.x, settled.y, preferredEdge, displayConfiguration, settled.width, settled.height)
+        onSettled(checkNotNull(anchor))
     }
 
     fun updateAppearance(next: IslandAppearance) {
@@ -192,9 +222,12 @@ internal class IslandWindowController(
         if (view !== island) return
         island.refreshTypography()
         val layout = createLayout(island)
+        // Preserve hidden non-touchability when rebuilding layout for a new orientation.
+        if (hidden) layout.flags = layout.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         manager.updateViewLayout(island, layout)
         params = layout
         collapsedHome = currentPosition()
+        applyVisibility()
     }
 
     override fun onPress() { dragOrigin = currentPosition() }
@@ -346,6 +379,7 @@ internal class IslandWindowController(
         reveal = 0f
         island.onCollapse = null
         island.onExpand = null
+        island.onWorkshop = null
         island.dragListener = null
         island.cancelGesture()
         try {

@@ -100,4 +100,33 @@ class DataStorePositionRepositoryTest {
         repository.save(sample)
         assertEquals(sample, repository.load())
     }
+    @Test fun resetWhileDisabledInvalidatesSavedDragOnNextLoad() = runBlocking {
+        val repo = DataStorePositionRepository(store(File(temporary.root, "position.preferences_pb")))
+        repo.save(sample, 0)
+        assertNull(repo.load(1))
+        val topRight = IslandGeometry.topRight(sample.display.safe, sample.pillWidth, sample.pillHeight, 24)
+        val reset = sample.copy(x = topRight.x, y = topRight.y, preferredEdge = IslandGeometry.Edge.RIGHT)
+        repo.save(reset, 1)
+        assertEquals(reset, repo.load(1))
+    }
+    @Test fun newDragAfterResetSurvivesReopenWithMatchingRevision() = runBlocking {
+        val file = File(temporary.root, "position.preferences_pb")
+        DataStorePositionRepository(store(file)).save(sample, 4)
+        scopes.last().coroutineContext[Job]?.cancelAndJoin()
+        val reopened = DataStorePositionRepository(store(file))
+        assertEquals(sample, reopened.load(4)); assertNull(reopened.load(5))
+    }
+    @Test fun legacyPositionWithNoRevisionRemainsCompatibleUntilFirstReset() = runBlocking {
+        val data = store(File(temporary.root, "position.preferences_pb")); val repo = DataStorePositionRepository(data)
+        repo.save(sample)
+        data.edit { it.remove(androidx.datastore.preferences.core.longPreferencesKey("positionResetRevision")) }
+        assertEquals(sample, repo.load(0)); assertNull(repo.load(1))
+    }
+    @Test fun malformedPositionRevisionReturnsSafeDefault() = runBlocking {
+        val data = store(File(temporary.root, "position.preferences_pb")); val repo = DataStorePositionRepository(data)
+        repo.save(sample)
+        data.edit { it[stringPreferencesKey("positionResetRevision")] = "wrong" }
+        assertNull(repo.load(0))
+    }
+
 }

@@ -1,6 +1,9 @@
 # M5 Workshop — CI and delivery evidence
 
-M4 physically accepted by founder before this work. M5 physical RS4 results pending.
+M4 physically accepted by founder before this work. M5 Workshop/editor/live island updates are now founder-accepted. Founder reported
+M4→M5 installer looped and required clean install; update/data-retention acceptance
+is not claimed. M5 clean installation runs with the stable key. M6 rechecks versions
+and requires a fresh in-place-update physical gate.
 No M6 or later implementation is included. No new runtime dependencies/permissions.
 
 | Increment | Commit | Hosted run | Result |

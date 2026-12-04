@@ -30,3 +30,29 @@ rotation execution or lifecycle hardening. Record source/run/SHA/firmware/font s
       during drag. No Disable/Enable/app restart required. Restart/offline retains values.
 - [ ] Adjust during island expansion/drag: apply after gesture/270ms transition,
       with no jump during the active gesture and no invalid window size/crash.
+
+## Behaviour and position reset (c)
+- [ ] Haptics defaults OFF. Turn ON; tap to expand, Collapse, Workshop/long press:
+      subtle system-respecting feedback. Turn OFF: no island haptic feedback. System
+      haptics OFF should remain respected. No vibration-per-MOVE or looping vibration.
+- [ ] Battery Conscious Mode persists across reopen/restart; label says preference
+      only, no new runtime optimization claim. Automatic rotation toggle also saves
+      only: ON must NOT start timers/change the thought in M6 (M7 deferred).
+- [ ] Hide in Landscape ON: rotate -> island invisible AND no hidden touch blocker.
+      Return portrait -> same content/appearance, safely clamped/collapsed. Turn OFF
+      while in landscape -> island immediately visible. Service stays controllable.
+- [ ] Drag to bottom-left; reset while enabled -> immediate default safe top-right,
+      collapsed. Appearance/content/favourites unchanged. Restart -> top-right retained.
+- [ ] Disable, request reset, enable -> top-right (old saved drag must not return).
+      Drag again -> restart retains NEW drag; reset is not replayed at every enable.
+- [ ] Reset while hidden in landscape; return portrait -> top-right, not old location.
+      Reset during/after expansion or drag cancels safely; no stale snap/save afterward.
+- [ ] Rapid settings/reset input handles errors without crash or false success. If a
+      settings write fails, report error and keep last durable value; retry safely.
+- [ ] M1–M5 regressions: editor/drafts/CRUD/favourites/live content, seeded edit/delete
+      persistence, Workshop entry points, slop/snap/saved position/rotation, 270ms
+      expansion/collapse, outside-touch/adjacent keyboard-key pass-through, notification
+      controls and Android13 denial Continue/Cancel. Test at min/default/max settings.
+
+No agent device or battery/performance result is implied by CI. Do not accept M6
+until the physical gates pass. Never uninstall as a routine workaround for update testing.

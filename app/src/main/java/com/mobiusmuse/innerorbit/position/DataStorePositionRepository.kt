@@ -4,16 +4,24 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import com.mobiusmuse.innerorbit.settings.PositionResetRevision
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.mobiusmuse.innerorbit.overlay.IslandGeometry
 import kotlinx.coroutines.flow.first
 
 /** Typed, versioned position-only Preferences DataStore. Unknown/incomplete schemas reset safely. */
 internal class DataStorePositionRepository(private val store: DataStore<Preferences>) {
-    suspend fun load(): IslandPosition? = decode(store.data.first())
+    suspend fun load(resetRevision: Long = 0): IslandPosition? {
+        val values = store.data.first()
+        val saved = try { values[RESET] ?: 0L } catch (_: ClassCastException) { return null }
+        return if (PositionResetRevision.matches(saved, resetRevision)) decode(values) else null
+    }
 
-    suspend fun save(position: IslandPosition) {
+    suspend fun save(position: IslandPosition, resetRevision: Long = 0) {
         store.edit { values ->
+            require(resetRevision >= 0)
+            values[RESET] = resetRevision
             values[SCHEMA] = 1
             values[X] = position.x
             values[Y] = position.y
@@ -32,6 +40,7 @@ internal class DataStorePositionRepository(private val store: DataStore<Preferen
     }
 
     companion object {
+        private val RESET = longPreferencesKey("positionResetRevision")
         private val SCHEMA = intPreferencesKey("position_schema")
         private val X = intPreferencesKey("x")
         private val Y = intPreferencesKey("y")

@@ -29,7 +29,7 @@ jobs:
           java-version: '17'
 
       - name: Test fail-closed signing policy with synthetic fixtures
-        run: python3 .github/scripts/test_signing.py
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 
       - name: Restore required development signing identity
         shell: bash
@@ -107,7 +107,9 @@ jobs:
             echo 'Private signing material must never enter the APK' >&2
             exit 1
           fi
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" >> build/distribution/build-evidence.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > build/distribution/apk-badging.txt
+          cat build/distribution/apk-badging.txt >> build/distribution/build-evidence.txt
+          python3 .github/scripts/check-apk-version.py
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$apk" > build/distribution/apk-permissions.txt
           python3 .github/scripts/check-apk-permissions.py
           cp "$apk" build/distribution/app-debug.apk

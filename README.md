@@ -13,9 +13,28 @@ safe snap, position persistence/rotation, expansion/collapse, restrained transit
 and adjacent keyboard-key pass-through. These are not agent-run device tests.
 
 M4 is also accepted by founder report: stable-key in-place update, seeded pill/full
-text, persistence across restart/Airplane Mode, and intact M1–M3. **M5 Workshop is
-implemented for physical verification, not yet device-accepted.** M6+ remains absent:
-no appearance/behavior settings, rotation timers, import/export or chakra themes.
+text, persistence across restart/Airplane Mode, and intact M1–M3. **M5 Workshop,
+editor and live updates are founder-accepted.** M4→M5 installer looped and required
+a clean install: update/data retention was NOT accepted; root cause is unverified.
+**M6 settings are implemented for physical verification, not yet accepted.** M7+
+remains absent: no rotation execution/timers, new lifecycle hardening, import/export
+or chakra themes.
+
+## M6 Settings
+
+Workshop → Settings provides actual Overlay/Notification permission status and
+system recovery links; existing Enable/Disable and notification-denial flow remain.
+DataStore observes and applies background opacity20–100%, size85–125%, font85–120%,
+haptics and hide-in-landscape live. Size/font are bounded and windows safe-clamped.
+Reset position works enabled/hidden/disabled, invalidates stale saved positions and
+preserves content/appearance. Quiet defaults retain baseline. Battery Conscious Mode
+and automatic rotation are labelled saved preferences only; **no M7 timer runs**.
+No new runtime dependency/permission. See [M6 decision](docs/decisions/0007-M6-settings.md)
+and [M6 physical checklist](docs/testing/M6-device-checklist.md).
+
+Final M6 versionCode19 / versionName0.6.0-m6, above accepted clean-installed M5 code16.
+CI checks packaged/source version equality and the M5 floor, not installer behavior.
+Install OVER M5 without uninstall/data-clear; report any loop rather than assume fixed.
 
 ## M5 Workshop
 
@@ -108,6 +127,8 @@ They do not test actual WindowManager/native Views/permission UI/installer/OEM p
 Do not equate a green build with M5 physical-device acceptance.
 
 - [Phone installation and logs](docs/testing/PHONE-INSTALL.md)
+- [M6 device checklist](docs/testing/M6-device-checklist.md)
+- [M6 CI evidence](docs/testing/M6-CI-EVIDENCE.md)
 - [M5 device checklist](docs/testing/M5-device-checklist.md)
 - [M5 CI evidence](docs/testing/M5-CI-EVIDENCE.md)
 - [M4 device checklist](docs/testing/M4-device-checklist.md)

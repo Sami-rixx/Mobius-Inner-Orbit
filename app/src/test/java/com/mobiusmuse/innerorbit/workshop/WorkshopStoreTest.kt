@@ -15,6 +15,12 @@ import org.junit.rules.TemporaryFolder
 internal open class MemorySettings : SettingsRepository {
     override val settings = MutableStateFlow(ContentSettings())
     override suspend fun initialize() = Unit
+    override suspend fun setBehaviour(setting: BehaviourSetting, enabled: Boolean) {
+        settings.value = settings.value.copy(behaviour = settings.value.behaviour.changed(setting, enabled))
+    }
+    override suspend fun requestPositionReset() {
+        settings.value = settings.value.copy(positionResetRevision = PositionResetRevision.next(settings.value.positionResetRevision))
+    }
     override suspend fun setAppearance(setting: AppearanceSetting, value: Float) {
         settings.value = settings.value.copy(appearance = settings.value.appearance.changed(setting, value))
     }
@@ -147,6 +153,28 @@ class WorkshopStoreTest {
         store.saveDraft()!!.join()
         assertEquals(8, store.repository.snapshot.value.affirmations.size)
         assertNull(store.state.value.draft); assertEquals("Once.", awaitSelection(store) { it.affirmation?.shortText == "Once." }.affirmation!!.shortText)
+    }
+
+    @Test fun behaviourAndResetActionsUpdateObservedStoreWithoutRestart() = runBlocking {
+        val store = store(); store.navigate(WorkshopRoute(WorkshopPage.SETTINGS))
+        store.setBehaviour(BehaviourSetting.HIDE_IN_LANDSCAPE, true)!!.join()
+        store.resetPosition()!!.join()
+        val observed = withTimeout(5000) { store.state.first { it.settings.positionResetRevision == 1L } }
+        assertTrue(observed.settings.behaviour.hideInLandscape); assertEquals(WorkshopPage.SETTINGS, observed.route.page)
+    }
+    @Test fun appearanceChangeDoesNotDiscardEditorDraft() = runBlocking {
+        val store = store(); store.edit(); val draft = store.state.value.draft!!.copy(text = "Unsaved")
+        store.updateDraft(draft); store.setAppearance(AppearanceSetting.OPACITY, .5f)
+        withTimeout(5000) { store.state.first { it.settings.appearance.opacity == .5f } }
+        assertEquals(draft, store.state.value.draft)
+    }
+    @Test fun failedBehaviourWriteReportsErrorAndKeepsDurableState() = runBlocking {
+        val settings = object : MemorySettings() {
+            override suspend fun setBehaviour(setting: BehaviourSetting, enabled: Boolean) { throw java.io.IOException("Injected") }
+        }
+        val store = store(settings = settings)
+        store.setBehaviour(BehaviourSetting.HAPTICS, true)!!.join()
+        assertNotNull(store.state.value.error); assertFalse(store.state.value.settings.behaviour.hapticsEnabled)
     }
 
 }

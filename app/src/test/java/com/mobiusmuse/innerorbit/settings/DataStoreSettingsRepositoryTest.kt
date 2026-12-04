@@ -12,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Rule
@@ -76,6 +77,39 @@ class DataStoreSettingsRepositoryTest {
             androidx.datastore.preferences.core.floatPreferencesKey("sizeScale") to Float.POSITIVE_INFINITY,
             androidx.datastore.preferences.core.floatPreferencesKey("fontScale") to -100f)
         assertEquals(IslandAppearance(1f, 1f, .85f), DataStoreSettingsRepository.decode(values).appearance)
+    }
+
+    @Test fun allBehaviourTogglesPersistWithoutChangingAppearanceOrContent() = runBlocking {
+        val repo = repository(); repo.setActiveCollection("mine"); repo.setFavouritesOnly(true)
+        repo.setAppearance(AppearanceSetting.OPACITY, .5f)
+        BehaviourSetting.entries.forEach { repo.setBehaviour(it, true) }
+        scopes.last().coroutineContext[Job]?.cancelAndJoin()
+        val reopened = repository(); reopened.initialize(); val saved = reopened.settings.first()
+        BehaviourSetting.entries.forEach { assertTrue(saved.behaviour.value(it)) }
+        assertEquals(.5f, saved.appearance.opacity); assertEquals("mine", saved.activeCollectionId); assertTrue(saved.favouritesOnly)
+    }
+    @Test fun resetRequestsAreDurableAndDoNotResetOtherSettings() = runBlocking {
+        val repo = repository(); repo.setAppearance(AppearanceSetting.FONT, 1.1f)
+        repo.requestPositionReset(); repo.requestPositionReset()
+        scopes.last().coroutineContext[Job]?.cancelAndJoin()
+        val saved = repository().settings.first()
+        assertEquals(2L, saved.positionResetRevision); assertEquals(1.1f, saved.appearance.fontScale)
+    }
+    @Test fun malformedBehaviourAndResetKeysFailSafe() {
+        val values = mutablePreferencesOf(stringPreferencesKey("hideInLandscape") to "true",
+            stringPreferencesKey("hapticsEnabled") to "yes",
+            androidx.datastore.preferences.core.longPreferencesKey("positionResetRevision") to -1L)
+        val saved = DataStoreSettingsRepository.decode(values)
+        assertEquals(IslandBehaviour(), saved.behaviour); assertEquals(0L, saved.positionResetRevision)
+    }
+    @Test fun independentConcurrentAppearanceWritesDoNotClobberFields() = runBlocking {
+        val repo = repository()
+        kotlinx.coroutines.coroutineScope {
+            launch { repo.setAppearance(AppearanceSetting.OPACITY, .4f) }
+            launch { repo.setAppearance(AppearanceSetting.SIZE, 1.1f) }
+            launch { repo.setAppearance(AppearanceSetting.FONT, .9f) }
+        }
+        assertEquals(IslandAppearance(.4f, 1.1f, .9f), repo.settings.first().appearance)
     }
 
 }
