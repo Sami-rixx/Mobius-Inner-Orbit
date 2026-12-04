@@ -30,3 +30,26 @@ not agent-run tests. M8 only: no M9 beta readiness or later scope.
       detailed photos, bright outdoor light and low screen brightness.
 - [ ] Ensure opacity still visibly changes edges/material; protected text remains
       opaque. Localized low-opacity reading substrate is expected, not a blur effect.
+
+## Transition and final polish (c)
+- [ ] Expand/collapse remains270ms at Android animator scale1x, monotonic with a soft
+      start/stop and no bounce, spring, overshoot or animated reflection. Compare with
+      native preview motion frames in artifact (static frames do NOT establish FPS).
+- [ ] Preview fades out before card text fades in, with no stacked/ghosted copy.
+      Reverse/interruption/outside tap, screen-off, permission loss and orientation
+      changes restore the correct collapsed bounds and rotation pause state.
+- [ ] Workshop/Collapse/Previous/Next stay legible at every supported scale; native
+      pressed ripple stays bounded, no raised exterior shadow or enlarged hit area.
+- [ ] Leave collapsed and expanded idle for several minutes: no repeated shader/
+      layout/redraw loop. Record a repeatable RS4 CPU/memory/battery observation;
+      deterministic identical off-device pixels are not an idle CPU measurement.
+- [ ] M1–M7 regressions: drag/slop/snap and saved position/reset; tiny keyboard-adjacent
+      pass-through; Workshop long-press/editor/favourites/live CRUD; all appearance/
+      behaviour controls; screen/expand/drag/Battery Saver rotation pause, manual
+      Previous/Next reset, reboot recovery and explicit Disable preventing restart.
+- [ ] Restart/offline: bundled font/material still render, content/filter/settings/
+      recovery intent retained. No font provider/network/blur permission introduced.
+
+Record source/run/APK SHA, RS4 firmware, font/display scaling, Android animation
+scale, opacity/size/font combinations, background app/content and visual issues.
+M8 physical acceptance is pending until founder review; no M9 readiness claim.

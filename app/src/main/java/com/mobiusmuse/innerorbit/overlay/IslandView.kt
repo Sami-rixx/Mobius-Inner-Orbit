@@ -19,9 +19,7 @@ import com.mobiusmuse.innerorbit.R
 import com.mobiusmuse.innerorbit.settings.IslandAppearance
 import android.util.TypedValue
 import android.view.HapticFeedbackConstants
-import kotlin.math.ceil
 import kotlin.math.max
-import kotlin.math.min
 
 /** One custom-drawn surface; native expanded text/button children stay inside its actual window. */
 internal class IslandView(context: Context, initialContent: IslandContent) : FrameLayout(context) {
@@ -38,8 +36,8 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
     fun setAppearance(value: IslandAppearance) {
         appearance = value.safe()
         controls().forEach {
-            it.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.argb(
-                (appearance.opacity * 255).toInt(), 7, 26, 77))
+            it.backgroundTintList = null
+            it.background = GlassControlBackground.create(density, appearance.opacity)
         }
         refreshTypography()
     }
@@ -83,6 +81,7 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
     private var stableExpanded = false
     var inputBlocked = false
     private var reveal = 0f
+    private var revealInitialized = false
     private var targetCardWidth = 0
     private var targetCardHeight = 0
     private val card = LinearLayout(context).apply {
@@ -140,10 +139,13 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
     }
 
     fun renderReveal(fraction: Float, stableExpanded: Boolean) {
+        val next = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
+        if (revealInitialized && this.stableExpanded == stableExpanded && reveal == next) return
+        revealInitialized = true
         this.stableExpanded = stableExpanded
-        reveal = fraction.coerceIn(0f, 1f)
+        reveal = next
         card.visibility = if (reveal > 0f) VISIBLE else GONE
-        card.alpha = reveal
+        card.alpha = IslandMotion.cardAlpha(reveal)
         card.importantForAccessibility = if (stableExpanded) IMPORTANT_FOR_ACCESSIBILITY_AUTO
             else IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         controls().forEach { it.isEnabled = stableExpanded }
@@ -284,7 +286,13 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
         }
         affirmationText.typeface = IslandTypography.typeface(context)
         affirmationText.includeFontPadding = false
-        controls().forEach { it.minWidth = 0; it.minimumWidth = 0; it.setSingleLine(true) }
+        controls().forEach {
+            it.minWidth = 0; it.minimumWidth = 0; it.setSingleLine(true)
+            it.isAllCaps = false; it.includeFontPadding = false; it.letterSpacing = 0f
+            it.stateListAnimator = null; it.elevation = 0f
+            it.backgroundTintList = null
+            it.background = GlassControlBackground.create(density, appearance.opacity)
+        }
         val actions = LinearLayout(context).apply {
             addView(previousButton, LinearLayout.LayoutParams(dp(40), dp(48)))
             addView(nextButton, LinearLayout.LayoutParams(dp(40), dp(48)))
@@ -336,17 +344,17 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
         if (changed) invalidateOutline()
     }
 
-    private fun cornerRadius() = height / 2f * (1 - reveal) + dp(16) * reveal
+    private fun cornerRadius() = IslandMotion.radius(width, height, density, reveal)
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val radius = cornerRadius()
         glass.draw(canvas, width, height, radius, appearance.opacity)
-        textPaint.alpha = ((1 - reveal) * 255).toInt()
+        textPaint.alpha = (IslandMotion.previewAlpha(reveal) * 255).toInt()
         val requested = textPaint.textSize
         val widthFit = IslandSizing.fittedFont(requested, textPaint.measureText(thought),
             (width - dp(24)).toFloat(), (height - dp(8)).toFloat(), density)
-        textPaint.textSize = IslandTypography.fit(textPaint, widthFit, (width - dp(24)).toFloat(), (height - dp(8)).toFloat(), density)
+        textPaint.textSize = IslandTypography.fit(textPaint, widthFit, (height - dp(8)).toFloat(), density)
         val metrics = textPaint.fontMetrics
         canvas.drawText(thought, width / 2f, height / 2f - (metrics.ascent + metrics.descent) / 2, textPaint)
         textPaint.textSize = requested

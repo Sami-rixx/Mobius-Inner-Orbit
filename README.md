@@ -18,8 +18,29 @@ editor and live updates are founder-accepted.** M4→M5 installer looped and req
 a clean install: that was not update/data-retention proof. Founder subsequently
 identified Google Play Protect silently intercepting installation; the trusted-debug
 workaround and immediate protection re-enable guidance are in PHONE-INSTALL.md.
-**M6 Settings and controls are founder-accepted. M7 rotation/recovery is implemented
-for physical verification, not yet accepted.** M8/M9 remain out of scope.
+**M6 Settings/controls and M7 are founder-accepted.** M7 results include successful
+installation, explicit Enable intent, Previous/Next, screen-off/expanded rotation
+pauses and BOOT_COMPLETED restoration after reboot. **M8 visual refinement is
+implemented for physical verification; M9 remains out of scope.**
+
+## M8 Visual refinement
+
+- Static simulated glass: Deep Muse Blue layered gradients, quiet reflection,
+  upper inner highlight, lower shadow and thin inset edge lighting. No real-time
+  blur, extra window bounds or idle animation/redraw loop.
+- Opacity remains live; a localized reading plane protects text at low opacity
+  while edges remain translucent. Contrast tested mathematically and with native
+  Canvas pixels over white/black/photo, not a guarantee of RS4 legibility.
+- Bundled Source Serif4 SmText Regular for preview/full affirmation, default13sp;
+  font bytes and full OFL license verified in APK. Controls remain compact sans.
+- Actual-bounds270ms smooth monotonic transition, no bounce/spring; staggered ink
+  fades avoid double-text ghosting. M1–M7 behaviour paths remain unchanged.
+- Test-only Robolectric native graphics exports17 PNG previews into the APK artifact
+  under visuals/ (12 background/opacity/state scenes plus5 motion frames). These
+  are NOT RS4 screenshots, approved goldens or measured animation/idle CPU results.
+- Final code25/name0.8.0-m8, stable certificate retained; install OVER M7 code22.
+  [M8 physical checklist](docs/testing/M8-device-checklist.md),
+  [material/type/motion decision](docs/decisions/0009-M8-simulated-glass.md).
 
 ## M7 Rotation and recovery
 
@@ -75,7 +96,7 @@ Install OVER M5 without uninstall/data-clear; report any loop rather than assume
   Domain model fields remain unchanged. Do not install old M4 over schema-2 data.
 - Focused JVM tests cover routing/drafts, CRUD/migration/failure/restart and the
   observable selection path used by the service. M5 UI/live-update acceptance is
-  founder-reported; M6 controls are also founder-accepted; M7 physical verification remains pending.
+  founder-reported; M6 controls are also founder-accepted; M7 has since been founder-accepted; M8 physical verification remains pending.
   [M5 checklist](docs/testing/M5-device-checklist.md),
   [decision](docs/decisions/0006-M5-workshop.md).
 
@@ -136,7 +157,9 @@ put them in Git. Equivalent command: `./gradlew --no-daemon :app:testDebugUnitTe
 
 Runtime dependencies: DataStore 1.1.7/coroutines-android 1.10.2 (already present).
 JSON uses Android's platform org.json; org.json:json:20240303 and JUnit are test-only.
-coroutines-test1.10.2 is JVM-test-only for M7 virtual-time tests, not packaged.
+coroutines-test1.10.2 is JVM-test-only for M7 virtual-time tests. Robolectric4.14.1
+is test-only for M8 native resource/Canvas renders, not packaged. Bundled OTF/license
+provenance is recorded in docs/assets/FONTS-AND-VISUAL-FIXTURES.md.
 No Room, Compose, networking, analytics, accessibility or screen capture.
 
 ## Evidence and guides
@@ -148,9 +171,11 @@ evidence. Final M6 passed259 JVM tests across21 suites plus10 Python signing/ver
 policy tests. Final M7 passed310 JVM tests across26 suites plus10 Python policy tests;
 exact source/APK/checksum are in M7 CI evidence.
 They do not test actual WindowManager/native Views/permission UI/installer/OEM policy.
-Do not equate a green build with M7 physical-device/recovery/performance acceptance.
+Do not equate a green build with M8 physical visual/legibility/animation/performance acceptance.
 
 - [Phone installation and logs](docs/testing/PHONE-INSTALL.md)
+- [M8 device checklist](docs/testing/M8-device-checklist.md)
+- [M8 CI evidence](docs/testing/M8-CI-EVIDENCE.md)
 - [M7 device checklist](docs/testing/M7-device-checklist.md)
 - [M7 CI evidence](docs/testing/M7-CI-EVIDENCE.md)
 - [M6 device checklist](docs/testing/M6-device-checklist.md)

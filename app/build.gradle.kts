@@ -16,8 +16,8 @@ android {
         applicationId = "com.mobiusmuse.innerorbit"
         minSdk = 26
         targetSdk = 33
-        versionCode = 24
-        versionName = "0.8.0-m8-type"
+        versionCode = 25
+        versionName = "0.8.0-m8"
     }
 
     signingConfigs {
@@ -42,6 +42,7 @@ android {
         unitTests.all {
             it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
             it.systemProperty("innerorbit.visualsDir", rootProject.layout.buildDirectory.dir("distribution/visuals").get().asFile.absolutePath)
+            it.outputs.dir(rootProject.layout.buildDirectory.dir("distribution/visuals"))
         }
     }
     lint {

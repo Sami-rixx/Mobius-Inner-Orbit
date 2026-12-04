@@ -11,7 +11,7 @@ expected_suites = {
     "IslandPresentationTest", "IslandTransitionGeometryTest", "IslandSurfaceGeometryTest",
     "ContentIntegrityTest", "AtomicContentFileTest", "SeedMergerTest", "DataStoreSettingsRepositoryTest",
     "ContentNavigationTest", "JsonAffirmationRepositoryTest",
-    "GlassPaletteTest", "IslandVisualRenderTest",
+    "IslandMotionTest", "GlassPaletteTest", "IslandVisualRenderTest",
     "RecoveryPolicyTest", "RotationRepositoryTest",
     "RotationSelectorTest", "RotationTimerTest", "RotationEnvironmentTest",
     "IslandAppearanceTest", "IslandSizingTest", "IslandBehaviourTest",
@@ -27,13 +27,13 @@ for report in reports:
     for key in totals:
         totals[key] += int(root.get(key, "0"))
     shutil.copy2(report, output / report.name)
-assert totals["tests"] >= 321, f"Missing expected focused tests: {totals}"
+assert totals["tests"] >= 330, f"Missing expected focused tests: {totals}"
 assert totals["failures"] == totals["errors"] == totals["skipped"] == 0, totals
 summary = "; ".join(f"{key}={value}" for key, value in totals.items())
 Path("build/distribution/unit-tests.txt").write_text(summary + "\n", encoding="utf-8")
 print(f"::notice title=JVM test results::{summary}; NOT physical-device acceptance")
 
 visuals = Path("build/distribution/visuals")
-assert len(list(visuals.glob("*.png"))) >= 12, "Missing M8 native Canvas visual evidence"
+assert len(list(visuals.glob("*.png"))) >= 17, "Missing M8 native Canvas visual/motion evidence"
 assert (visuals / "README.txt").is_file(), "Visual evidence limitations missing"
-print("::notice title=M8 visuals::12+ native Robolectric render PNGs exported; NOT RS4 screenshots")
+print("::notice title=M8 visuals::17+ native Robolectric render PNGs exported; NOT RS4 screenshots")

@@ -3,7 +3,7 @@ package com.mobiusmuse.innerorbit.overlay
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
-import android.view.animation.DecelerateInterpolator
+import android.view.animation.LinearInterpolator
 import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.Rect
@@ -188,10 +188,10 @@ internal class IslandWindowController(
         val animation = ValueAnimator.ofFloat(0f, 1f)
         transition = animation
         animation.duration = IslandTransitionGeometry.DURATION_MILLIS
-        animation.interpolator = DecelerateInterpolator()
+        animation.interpolator = LinearInterpolator() // One tested monotonic curve governs bounds and material reveal.
         animation.addUpdateListener {
             if (transition !== animation || view !== island) return@addUpdateListener
-            val progress = it.animatedValue as Float
+            val progress = IslandMotion.ease(it.animatedValue as Float)
             reveal = initialReveal + (targetReveal - initialReveal) * progress
             applyBounds(IslandTransitionGeometry.frame(from, to, progress, safe, margin))
             if (view === island) island.renderReveal(reveal, false)

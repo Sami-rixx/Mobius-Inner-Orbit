@@ -18,7 +18,7 @@ internal object IslandTypography {
         }.also { cached = it }
     }
     /** Uses this actual font's ascent/descent rather than an assumed line-height ratio. */
-    fun fit(paint: Paint, requested: Float, availableWidth: Float, availableHeight: Float, density: Float): Float {
+    fun fit(paint: Paint, requested: Float, availableHeight: Float, density: Float): Float {
         val previous = paint.textSize
         paint.textSize = requested
         val metrics = paint.fontMetrics

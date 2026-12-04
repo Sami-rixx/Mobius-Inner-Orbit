@@ -1,5 +1,10 @@
 # M7 rotation and lifecycle CI evidence
 
+Subsequent founder result: **M7 accepted**. Installation succeeded; explicitly
+Enabled once to establish recovery intent. Previous/Next works, screen-off and
+expanded rotation pauses confirmed, BOOT_COMPLETED restored island after reboot.
+These founder reports are separate from the historical CI/agent limitations below.
+
 M1–M6 founder-accepted. M7 physical RS4 gates pending, no agent device/performance
 claim. M8/M9 unimplemented. Founder-confirmed Play Protect installer interception
 and cautious temporary workaround are documented in PHONE-INSTALL.md.

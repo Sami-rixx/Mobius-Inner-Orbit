@@ -38,7 +38,7 @@ internal class GlassMaterial(private val density: Float) {
                 intArrayOf(0xFFB4CEE8.toInt(), 0xFF395382.toInt(), 0xFF809ABE.toInt()), null, Shader.TileMode.CLAMP)
             top.shader = LinearGradient(0f, 0f, w.toFloat(), 0f,
                 intArrayOf(Color.TRANSPARENT, 0xFFDCEBFA.toInt(), Color.TRANSPARENT), null, Shader.TileMode.CLAMP)
-            readingBounds.set(4 * density, 4 * density, w - 4 * density, h - 4 * density)
+            readingBounds.set(2 * density, 2 * density, w - 2 * density, h - 2 * density)
             rimBounds.set(.5f * density, .5f * density, w - .5f * density, h - .5f * density)
             reflectionBounds.set(w * -.10f, -h * .28f, w * .86f, h * .28f)
             radius = -1f
@@ -68,7 +68,7 @@ internal class GlassMaterial(private val density: Float) {
         canvas.drawRect(bounds, bloom)
         canvas.drawOval(reflectionBounds, reflection)
         if (readingBounds.width() > 0 && readingBounds.height() > 0) {
-            val innerRadius = (r - 4 * density).coerceAtLeast(0f)
+            val innerRadius = (r - 2 * density).coerceAtLeast(0f)
             canvas.drawRoundRect(readingBounds, innerRadius, innerRadius, veil)
         }
         canvas.drawRect(bounds, shadow)

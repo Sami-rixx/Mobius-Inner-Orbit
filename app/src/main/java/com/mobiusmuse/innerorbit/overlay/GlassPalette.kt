@@ -1,7 +1,6 @@
 package com.mobiusmuse.innerorbit.overlay
 
 import com.mobiusmuse.innerorbit.settings.AppearanceSetting
-import kotlin.math.max
 import kotlin.math.pow
 
 /** Shared colour/contrast contract, independent of Android drawing and external pixels. */
