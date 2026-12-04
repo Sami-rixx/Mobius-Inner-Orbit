@@ -76,7 +76,8 @@ pass-through. M3 and M4 were also accepted by founder report, including M4 seede
 content/restart/Airplane Mode and stable-key in-place update. M5 Workshop/editor/live updates are now accepted. However, founder reported the
 M4→M5 installer looped and needed a clean install; update/data retention is NOT
 accepted. Founder later identified Play Protect interception; see the specific workaround below.
-Use M8-device-checklist.md. M7 is accepted, including reboot recovery. Install final M8(code25) OVER M7(code22) without
+Use M9-device-checklist.md. M1–M8 are accepted, including reboot recovery and visual
+refinement. Install final M9(code28) OVER M8(code25) without
 uninstall/data-clear; content/grants/position should be retained. If it loops,
 record installer error/log/firmware/source/time before attempting any workaround.
 CI metrics describe the runner, not phone memory, CPU or battery.
@@ -114,11 +115,12 @@ have the same cause or that Play Protect has reviewed/approved our debug APK. No
 in-app disabling/bypass or security-setting automation is provided. Record any
 remaining failure instead of treating clean installation as update-persistence proof.
 
-## M8 visual review build
+## Historical M8 visual review build — now founder-accepted
 
 Final M8 code25/name0.8.0-m8 is available in
 [artifact15837324491](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47325732658/artifacts/15837324491).
 Use [M8-CI-EVIDENCE.md](M8-CI-EVIDENCE.md) to verify SHA256/certificate/source and
 [M8-device-checklist.md](M8-device-checklist.md) for physical checks. Keep the accepted
 M7 app/data installed and update in place. Artifact visuals/ contains17 off-device
-renders, not device screenshots. M8 physical acceptance pending; M9 remains deferred.
+renders, not device screenshots. M8 has since been founder-accepted; use the final
+M9 artifact/evidence/checklist for the current Beta review.

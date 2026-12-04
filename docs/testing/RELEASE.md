@@ -6,7 +6,9 @@ the **existing founder-managed development JKS and public certificate pin**, so 
 can update accepted M8/M9 installs in place. It is not a new production key, Play
 App Signing enrollment, Play policy certification or modern target-SDK migration.
 Do not rotate the key, uninstall, clear data or downgrade version/schema to install.
-Final M9 code28/name0.9.0-m9-beta. Shrinking/obfuscation/resource shrinking remain
+Final M9 code28/name0.9.0-m9-beta.
+[Verified final artifact](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47392507777/artifacts/15870682313)
+(source02df58d; hashes/signing evidence in M9-CI-EVIDENCE.md). Shrinking/obfuscation/resource shrinking remain
 off to preserve the tested code/font and keep crash diagnostics understandable.
 No debug menu/analytics/network or new runtime library has been added.
 

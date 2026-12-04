@@ -26,6 +26,11 @@ at13sp, protected low-opacity contrast, smooth270ms transitions and intact M1–
 
 ## M9 Beta readiness and brand polish
 
+**[Download M9 Beta APKs](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47392507777/artifacts/15870682313)**
+— install **release/app-release.apk** over accepted M8 without uninstall/data clear.
+[Verified CI](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47392507777):351 JVM tests,
+20 Python policy checks; source02df58d. Physical Beta acceptance pending.
+
 - Workshop: Deep Muse Blue dark native theme, warm white/gold text, Source Serif4
   headings, sans body, inset gold-outlined/ripple buttons and consistent spacing.
   Existing routes/forms/live updates retained. No new functional features/dependencies.

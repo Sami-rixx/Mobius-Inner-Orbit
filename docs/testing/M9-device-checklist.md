@@ -5,6 +5,18 @@ Source Serif4 at13sp, contrast at low opacity, smooth270ms and preserved M1–M7
 M9 is polish/testing/release readiness only. No new functional screens/features.
 Founder chose to retain **four** permissions including boot recovery; not three.
 
+## Verified build to install
+
+[Download final Beta artifact](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47392507777/artifacts/15870682313).
+Preferred **release/app-release.apk**, code28/name0.9.0-m9-beta,
+source02df58df0d87a05384442b863ff3945ce77ad9c4.
+Release SHA256: `ed18a3a087bb01ad0a74fb7462a0cbf6282e12f67c4c4b304c30268047d41fa9`.
+Same accepted public cert: `1a261bc5a6f730a8aa5fda96f2970ce67658383415c83e426cec7cbff1f23da6`.
+[CI evidence](M9-CI-EVIDENCE.md) · [Release generation](RELEASE.md).
+Hosted351 JVM +20 Python checks passed;20 off-device visual previews in artifact,
+NOT device screenshots or a physical Beta acceptance result. Check all boxes below
+on RS4 and report firmware/scales/source/observations; do not infer unreported results.
+
 ## Workshop / accessibility (a)
 - [ ] Install M9 over M8 code25 without uninstall/data clear. Confirm retained
       collections, edited seeds, favourites, current thought, position and settings.
