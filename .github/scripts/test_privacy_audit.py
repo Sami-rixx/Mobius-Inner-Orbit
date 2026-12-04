@@ -22,3 +22,8 @@ class PrivacyAuditTest(unittest.TestCase):
         m.verify_dependencies('+--- androidx.datastore:datastore:1.1.7\n\\--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20')
         for text in ('', '+--- com.unknown:tracker:1.0', '+--- androidx.datastore:datastore:1.1.7 FAILED'):
             with self.assertRaises(AssertionError): m.verify_dependencies(text)
+
+    def test_datastore_okio_io_allowed_but_not_other_square_sdk(self):
+        m.verify_dependencies('+--- com.squareup.okio:okio-jvm:3.4.0')
+        for text in ('+--- com.squareup.okio:telemetry:1.0', '+--- com.squareup.okhttp3:okhttp:4.0'):
+            with self.assertRaises(AssertionError): m.verify_dependencies(text)

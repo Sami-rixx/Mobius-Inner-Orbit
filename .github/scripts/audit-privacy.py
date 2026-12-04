@@ -37,7 +37,9 @@ def verify_dependencies(text):
     assert groups, "Missing resolved runtime dependency inventory"
     assert all(g in {"org.jetbrains.kotlin", "org.jetbrains.kotlinx", "org.jetbrains", "androidx.datastore",
         "androidx.annotation", "androidx.collection", "androidx.concurrent", "androidx.core", "androidx.lifecycle",
-        "androidx.arch.core", "androidx.startup", "androidx.profileinstaller", "androidx.tracing"} for g in groups), f"Unreviewed runtime groups: {groups}"
+        "androidx.arch.core", "androidx.startup", "androidx.profileinstaller", "androidx.tracing", "com.squareup.okio"} for g in groups), f"Unreviewed runtime groups: {groups}"
+    okio = set(re.findall(r"com\.squareup\.okio:([\w.-]+):", text))
+    assert okio <= {"okio", "okio-jvm"}, f"Unreviewed Okio artifacts: {okio}"
     assert "FAILED" not in text, "Unresolved runtime dependency"
     return sorted(groups)
 

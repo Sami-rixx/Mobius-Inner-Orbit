@@ -69,12 +69,7 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
     private fun confirm(title: String, message: String, action: () -> Unit) {
         val dialog = AlertDialog.Builder(activity).setTitle(title).setMessage(message)
             .setPositiveButton("Confirm") { _, _ -> action() }.setNegativeButton(android.R.string.cancel, null).show()
-        dialog.window?.let { window ->
-            window.setBackgroundDrawable(android.graphics.drawable.GradientDrawable().apply {
-                setColor(WorkshopBrand.BLUE); cornerRadius = dp(16).toFloat()
-            })
-            WorkshopBrand.apply(window.decorView)
-        }
+        WorkshopBrand.dialog(dialog)
     }
     private fun label(text: String, size: Float = 16f) = TextView(activity).apply {
         this.text = text; textSize = size; setPadding(0, dp(8), 0, dp(8)); body.addView(this)

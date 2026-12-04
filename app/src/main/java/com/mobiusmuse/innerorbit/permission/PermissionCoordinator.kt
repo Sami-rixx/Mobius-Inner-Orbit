@@ -35,7 +35,7 @@ class PermissionCoordinator(
                 .setMessage(R.string.overlay_permission_explanation)
                 .setPositiveButton(R.string.open_settings) { _, _ -> openOverlaySettings() }
                 .setNegativeButton(android.R.string.cancel, null)
-                .show()
+                .show().also(com.mobiusmuse.innerorbit.workshop.WorkshopBrand::dialog)
         }
     }
 
@@ -86,7 +86,7 @@ class PermissionCoordinator(
                 )
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .show().also(com.mobiusmuse.innerorbit.workshop.WorkshopBrand::dialog)
     }
 
     fun onRequestPermissionsResult(requestCode: Int, results: IntArray): Boolean {
@@ -98,7 +98,7 @@ class PermissionCoordinator(
                 .setMessage(R.string.notification_denied_explanation)
                 .setPositiveButton(R.string.continue_without_notifications) { _, _ -> enable() }
                 .setNegativeButton(android.R.string.cancel, null)
-                .show()
+                .show().also(com.mobiusmuse.innerorbit.workshop.WorkshopBrand::dialog)
         }
         return true
     }

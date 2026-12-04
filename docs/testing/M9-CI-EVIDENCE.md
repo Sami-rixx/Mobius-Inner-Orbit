@@ -10,11 +10,11 @@ NOT Play certification or a new production signer.
 | Increment | Commit | Evidence |
 |---|---|---|
 | (a) Workshop brand/accessibility | ebd8dbb | Initial render tests found unattached native long-click fixture issue; corrected f6a39d6 |
-| (b) bounded JSON/command stress/privacy | 6c43d3c | Hosted outcome recorded after verification |
-| (c) release/config/docs | Commit introducing this document | Hosted final outcome recorded after verification |
+| (b) bounded JSON/command stress/privacy | 6c43d3c | [47388910323](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47388910323):349 JVM tests passed; privacy rejected unreviewed Okio transitive group, no published artifact |
+| (c) release/config/docs | b933622 | First run had transient Maven native-SDK fetch failure; subsequent b47a4c5 run [47389763160](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47389763160) passed350 tests and assembled both variants; privacy still correctly rejected Okio pending review |
 
 Code26→27→28; final0.9.0-m9-beta, package unchanged and greater than M8 code25.
-Required350+ JVM tests including all previous suites plus native Workshop scenes/
+Required351+ JVM tests including all previous suites plus native Workshop scenes/
 labels/targets/editor retention/island accessibility, fault-injected storage/100
 concurrent mutations/oversize/malformed/future-schema and rapid command/failure tests.
 Python policy gates include signing/version/privacy/release synthetic failures.
@@ -43,3 +43,17 @@ Lint remains nonblocking (not a clean-lint claim). No local JDK/SDK or RS4 execu
 No actual screenshots/FPS/CPU/battery/power-loss acceptance inferred from CI renders.
 Founder acceptance checklist and exact generation steps: M9-device-checklist.md,
 RELEASE.md. Original founder note retained; architecture baseline with M9 addendum.
+
+## Reviewed transitive storage library
+
+Hosted runtime inventory exposed com.squareup.okio via existing AndroidX DataStore,
+not a new M9 runtime dependency. Reviewed AndroidX OkioStorage source uses FileSystem,
+Path, buffer and private datastore storage; Okio is an I/O library, not OkHttp or an
+analytics SDK. The runtime gate now explicitly permits ONLY okio/okio-jvm artifacts
+within that group; synthetic tests still reject other Square/network/tracker SDKs.
+This is not a claim that every optional API inside an I/O library is called or that
+bytecode contains no generic socket support; first-party source has no networking
+and Android's packaged INTERNET permission is absent in BOTH APKs.
+Review references (upstream moving source, actual resolved versions in artifact):
+https://github.com/androidx/androidx/blob/androidx-main/datastore/datastore-core-okio/src/commonMain/kotlin/androidx/datastore/core/okio/OkioStorage.kt
+https://github.com/square/okio

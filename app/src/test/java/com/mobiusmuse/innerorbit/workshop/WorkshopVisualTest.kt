@@ -94,6 +94,17 @@ class WorkshopVisualTest {
             assertTrue(!it.text.isNullOrBlank() || !it.contentDescription.isNullOrBlank()) }
         assertEquals(setOf("Previous thought", "Next thought"), buttons.mapNotNull { it.contentDescription?.toString() }.toSet())
     }
+    @Test fun confirmationButtonsAreBrandedAndKeepNativeClickBehavior() = scene { activity, _, _, _ ->
+        var confirmed = false
+        val dialog = android.app.AlertDialog.Builder(activity).setTitle("Discard unsaved changes?")
+            .setMessage("Saved thoughts remain unchanged.").setPositiveButton("Confirm") { _, _ -> confirmed = true }
+            .setNegativeButton("Cancel", null).show()
+        WorkshopBrand.dialog(dialog)
+        val confirm = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+        assertTrue(confirm.minimumHeight >= 48); assertNotNull(confirm.background)
+        confirm.performClick(); assertTrue(confirmed)
+        dialog.dismiss()
+    }
     @Test fun exportBrandedWorkshopHomeSettingsEditor() {
         listOf(WorkshopPage.HOME, WorkshopPage.SETTINGS, WorkshopPage.EDITOR).forEach { page ->
             scene(WorkshopRoute(page)) { _, _, _, root ->

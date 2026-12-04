@@ -23,6 +23,14 @@ internal object WorkshopBrand {
         setColor(fill); cornerRadius = dp(view, 12).toFloat()
         setStroke(dp(view, 1).coerceAtLeast(1), GOLD)
     }
+    fun dialog(dialog: android.app.AlertDialog) {
+        dialog.window?.let { window ->
+            window.setBackgroundDrawable(GradientDrawable().apply {
+                setColor(BLUE); cornerRadius = dp(window.decorView, 16).toFloat()
+            })
+            apply(window.decorView)
+        }
+    }
     fun apply(view: View) {
         when (view) {
             is Button -> {
