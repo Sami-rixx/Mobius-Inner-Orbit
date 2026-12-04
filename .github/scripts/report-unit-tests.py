@@ -15,7 +15,7 @@ expected_suites = {
     "RecoveryPolicyTest", "RotationRepositoryTest",
     "RotationSelectorTest", "RotationTimerTest", "RotationEnvironmentTest",
     "IslandAppearanceTest", "IslandSizingTest", "IslandBehaviourTest",
-    "ContentCrudTest", "WorkshopRoutingTest", "WorkshopStoreTest", "IslandActionRoutingTest",
+    "ContentCrudTest", "WorkshopVisualTest", "WorkshopRoutingTest", "WorkshopStoreTest", "IslandActionRoutingTest",
 }
 actual_suites = {ET.parse(report).getroot().get("name", "").rsplit(".", 1)[-1] for report in reports}
 assert expected_suites <= actual_suites, f"Missing JVM suites: {expected_suites - actual_suites}"
@@ -27,16 +27,16 @@ for report in reports:
     for key in totals:
         totals[key] += int(root.get(key, "0"))
     shutil.copy2(report, output / report.name)
-assert totals["tests"] >= 330, f"Missing expected focused tests: {totals}"
+assert totals["tests"] >= 336, f"Missing expected focused tests: {totals}"
 assert totals["failures"] == totals["errors"] == totals["skipped"] == 0, totals
 summary = "; ".join(f"{key}={value}" for key, value in totals.items())
 Path("build/distribution/unit-tests.txt").write_text(summary + "\n", encoding="utf-8")
 print(f"::notice title=JVM test results::{summary}; NOT physical-device acceptance")
 
 visuals = Path("build/distribution/visuals")
-assert len(list(visuals.glob("*.png"))) >= 17, "Missing M8 native Canvas visual/motion evidence"
+assert len(list(visuals.glob("*.png"))) >= 20, "Missing M8 native Canvas visual/motion evidence"
 assert (visuals / "README.txt").is_file(), "Visual evidence limitations missing"
 # Render recipients also receive the upstream fixture/font notices, not only repo references.
 shutil.copy2("app/src/test/resources/visual/LICENSE-matplotlib.txt", visuals / "LICENSE-matplotlib.txt")
 shutil.copy2("app/src/main/assets/licenses/source-serif-OFL.txt", visuals / "FONT-OFL.txt")
-print("::notice title=M8 visuals::17+ native Robolectric render PNGs exported; NOT RS4 screenshots")
+print("::notice title=M8 visuals::20+ native Robolectric render PNGs exported; NOT RS4 screenshots")

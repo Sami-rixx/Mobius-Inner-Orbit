@@ -55,6 +55,24 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
         setPadding(0, dp(6), 0, dp(6))
     }
 
+    override fun onInitializeAccessibilityNodeInfo(info: android.view.accessibility.AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        if (!stableExpanded && !inputBlocked) {
+            info.className = Button::class.java.name
+            info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
+                android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, "Expand thought"))
+            info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
+                android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK, "Open Workshop"))
+        }
+    }
+    override fun performAccessibilityAction(action: Int, arguments: android.os.Bundle?): Boolean {
+        if (!stableExpanded && !inputBlocked) when (action) {
+            android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK -> return performClick()
+            android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK -> return performLongClick()
+        }
+        return super.performAccessibilityAction(action, arguments)
+    }
+
     val isGestureActive get() = gesture.state != IslandGesture.State.IDLE
 
     fun setContent(content: IslandContent) {
@@ -294,8 +312,8 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
             it.background = GlassControlBackground.create(density, appearance.opacity)
         }
         val actions = LinearLayout(context).apply {
-            addView(previousButton, LinearLayout.LayoutParams(dp(40), dp(48)))
-            addView(nextButton, LinearLayout.LayoutParams(dp(40), dp(48)))
+            addView(previousButton, LinearLayout.LayoutParams(dp(48), dp(48)))
+            addView(nextButton, LinearLayout.LayoutParams(dp(48), dp(48)))
             addView(workshopButton, LinearLayout.LayoutParams(0, dp(48), 1f))
             addView(collapseButton, LinearLayout.LayoutParams(0, dp(48), 1f))
         }

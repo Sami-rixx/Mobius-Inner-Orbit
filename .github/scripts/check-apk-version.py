@@ -1,4 +1,4 @@
-"""Check the packaged app identity/version against source and the accepted M7 floor."""
+"""Check the packaged app identity/version against source and the accepted M8 floor."""
 from pathlib import Path
 import re
 
@@ -11,9 +11,9 @@ def verify(badging: str, source: str):
     assert code and name, "Source version missing"
     assert package[1] == "com.mobiusmuse.innerorbit", "Unexpected package ID"
     assert package[2] == code[1] and package[3] == name[1], "Packaged/source version mismatch"
-    assert int(package[2]) > 22, "Must be a sequential update above accepted M7 versionCode 22"
-    assert package[3].startswith("0.8.0-m8"), "Expected M8 versionName"
-    return f"versionCode={package[2]}; versionName={package[3]}; M7 floor=22"
+    assert int(package[2]) > 25, "Must be a sequential update above accepted M8 versionCode 25"
+    assert package[3].startswith("0.9.0-m9"), "Expected M9 versionName"
+    return f"versionCode={package[2]}; versionName={package[3]}; M8 floor=25"
 
 
 if __name__ == "__main__":

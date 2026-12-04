@@ -24,7 +24,7 @@ import kotlin.math.min
 internal class WorkshopScreen(private val activity: Activity, private val store: WorkshopStore,
     onEnable: () -> Unit, onDisable: () -> Unit,
     private val onFixOverlay: () -> Unit, private val onFixNotifications: () -> Unit) {
-    private val root = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), 0) }
+    private val root = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(16), dp(24), 0); setBackgroundColor(WorkshopBrand.BLUE) }
     private val status = TextView(activity).apply { textSize = 14f }
     private val feedback = TextView(activity).apply { textSize = 14f; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
     private val enable = Button(activity).apply { setText(R.string.enable_island); setOnClickListener { onEnable() } }
@@ -44,13 +44,15 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
     private val formViews = mutableListOf<View>()
 
     init {
-        root.addView(TextView(activity).apply { text = "Inner Orbit · Workshop"; textSize = 22f; setTextColor(activity.getColor(R.color.deep_muse_blue)) })
+        root.addView(TextView(activity).apply { text = "Inner Orbit · Workshop"; textSize = 22f; setTextColor(WorkshopBrand.GOLD) })
         root.addView(status)
         val controls = LinearLayout(activity)
         controls.addView(enable, LinearLayout.LayoutParams(0, dp(48), 1f))
         controls.addView(disable, LinearLayout.LayoutParams(0, dp(48), 1f))
         root.addView(controls); root.addView(feedback); root.addView(back)
         root.addView(ScrollView(activity).apply { isFillViewport = true; addView(body) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        status.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        WorkshopBrand.apply(root)
         activity.setContentView(root)
     }
     private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
@@ -65,8 +67,9 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
         else store.back()
     }
     private fun confirm(title: String, message: String, action: () -> Unit) {
-        AlertDialog.Builder(activity).setTitle(title).setMessage(message)
+        val dialog = AlertDialog.Builder(activity).setTitle(title).setMessage(message)
             .setPositiveButton("Confirm") { _, _ -> action() }.setNegativeButton(android.R.string.cancel, null).show()
+        listOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE).forEach { WorkshopBrand.apply(dialog.getButton(it)) }
     }
     private fun label(text: String, size: Float = 16f) = TextView(activity).apply {
         this.text = text; textSize = size; setPadding(0, dp(8), 0, dp(8)); body.addView(this)
@@ -100,7 +103,7 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
             formViews.forEach { it.isEnabled = !state.busy }; return
         }
         body.removeAllViews(); behaviourControls = null; appearanceControls = null; permissionText = null; formViews.clear(); editorViews = false; lastRoute = state.route
-        if (!state.loaded) { label("Loading local thoughts…"); return }
+        if (!state.loaded) { label("Loading local thoughts…"); WorkshopBrand.apply(body); return }
         when (state.route.page) {
             WorkshopPage.HOME -> {
                 button("Settings") { store.navigate(WorkshopRoute(WorkshopPage.SETTINGS)) }
@@ -132,9 +135,9 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
                     if (state.route.page == WorkshopPage.FAVOURITES) label(state.collections.find { it.id == row.collectionId }?.name ?: "")
                     row.attribution?.let { label(it, 14f) }; row.personalNote?.let { label(it, 14f) }
                     button(if (state.selection.affirmation?.id == row.id) "Showing on island" else "Show on island") { store.showOnIsland(row.id) }
-                    button("Edit thought") { store.edit(row.id) }
-                    button(if (row.isFavourite) "Remove favourite" else "Favourite") { store.toggleFavourite(row.id) }
-                    button("Delete thought") { confirm("Delete thought?", "This removes the saved thought. Cancelling keeps it unchanged.") { store.deleteThought(row.id) } }
+                    button("Edit thought") { store.edit(row.id) }.contentDescription = "Edit thought: ${row.shortText}"
+                    button(if (row.isFavourite) "Remove favourite" else "Favourite") { store.toggleFavourite(row.id) }.contentDescription = "${if (row.isFavourite) "Remove favourite" else "Favourite"}: ${row.shortText}"
+                    button("Delete thought") { confirm("Delete thought?", "This removes the saved thought. Cancelling keeps it unchanged.") { store.deleteThought(row.id) } }.contentDescription = "Delete thought: ${row.shortText}"
                 }
             }
             WorkshopPage.SETTINGS -> {
@@ -177,6 +180,7 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
                         }
                     }
                 }
+                spinner.contentDescription = "Thought collection"
                 body.addView(spinner); formViews.add(spinner)
                 label("Saving shows this thought on the island immediately (and clears the favourites-only filter).", 14f)
                 button("Save thought") {
@@ -192,6 +196,7 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
                 }
             }
         }
+        WorkshopBrand.apply(body)
         formViews.forEach { it.isEnabled = !state.busy }
     }
 }
