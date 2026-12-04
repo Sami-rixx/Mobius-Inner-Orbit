@@ -19,7 +19,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [33], application = Application::class, qualifiers = "en-rUS-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class IslandVisualRenderTest {
-    private val context get() = RuntimeEnvironment.getApplication<Application>()
+    private val context get() = RuntimeEnvironment.getApplication()
     private val content = IslandContent("I am grounded.", "I am grounded, and I meet this moment with steadiness.", "The Seven Chakras")
     private val output get() = File(System.getProperty("innerorbit.visualsDir", "build/visuals")).apply { mkdirs() }
     private fun background(canvas: Canvas, name: String) {
