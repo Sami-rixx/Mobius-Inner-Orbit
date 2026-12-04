@@ -8,9 +8,28 @@ and cautious temporary workaround are documented in PHONE-INSTALL.md.
 |---|---|---|---|
 | (a) rotation/timer/manual navigation | `4e95dc8` | [47295665423](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47295665423) | Success,277 JVM tests; code20 |
 | (b) screen/interaction/battery pause | `ac02901` | [47296004559](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47296004559) | Success,293 JVM tests; code21 |
-| (c) sticky/boot/cleanup | Commit introducing this file | Recorded after final verification | Pending at commit time |
+| (c) sticky/boot/cleanup | `d726119` | [47296744539](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47296744539) | Success,310 JVM tests; code22 |
 
-Final code22/name0.7.0-m7; CI verifies packaged/source identity/version and code>19.
+## Final verified delivery
+
+- Source: `d726119f2a19e2f2b9f0dfbe262f6c14bb82ea68`.
+- Successful run: [47296744539](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47296744539);
+  job [144918047124](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47296744539/job/144918047124).
+- [Download mobius-inner-orbit-debug-apk](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47296744539/artifacts/15822856621).
+  Sign in to GitHub; extract app-debug.apk and install **OVER M6 without uninstall/data-clear**.
+- Packaged **versionCode22 / versionName0.7.0-m7**, above M6 code19; source and APK
+  version guard passed. Explicitly Enable once after update to establish recovery intent.
+- APK SHA-256 (not ZIP digest):
+  `004f529809eb61c9cb7993e55f95839a33ce3fc20beb5dd3754974e8684c1ecb`.
+- **310 JVM tests /26 suites /0 failures /0 errors /0 skipped**; ten Python
+  signing/version policy tests also passed. All blocking assembly/APK/permission/
+  signature/pin/version/upload gates and temporary signing cleanup succeeded.
+  Lint step reported success under its existing nonblocking configuration.
+- Evidence above verified from GitHub job metadata/check annotations. No local APK
+  rehash, native boot/device run, recovery/installer or CPU measurement is claimed.
+  Artifact includes SHA256SUMS and detailed source/toolchain/badging/test reports.
+
+CI verifies packaged/source identity/version and code>19.
 All26 suites and >=310 JVM tests required, zero failures/errors/skips. Ten Python
 signing/version policy tests. M7 adds virtual-clock coroutines-test1.10.2 test-only;
 no runtime dependency. Tests cover default25-minute delay, reset/remaining-time/
@@ -34,3 +53,14 @@ Admin allowlist/retention remains founder check. Documents/architecture unchange
 Physical checklist: [M7-device-checklist.md](M7-device-checklist.md). Record timestamps,
 PID/recovery method, OEM/background restrictions, notification/overlay grants and
 reboot enabled/disabled results. No claim of guaranteed restart after force stop.
+
+
+## Intermediate APK traceability (not final acceptance builds)
+
+- Rotation-only run47295665423 APK SHA256:
+  `3a8f7e12efcd15429d9a9f36bc5be232aec30312402b3584c4dd3ae4b36167fd`.
+- Pause increment run47296004559 also passed293 tests and retained signing checks;
+  use final artifact above for sticky/boot cleanup and the complete M7 scope.
+- Founder/approved architecture SHA256 remain unchanged:
+  `ea000380b9f1a2413056694da5df5fcd6f5fec26cd7010d5d6787099a7020149` /
+  `56abe4bade84d5e02982260ce32c0447624d5136e0b2b0e8ef18cad3e8ffb7fe`.

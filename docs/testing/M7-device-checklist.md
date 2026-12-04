@@ -1,5 +1,9 @@
 # M7 RS4 testing — pending
 
+Final build: **0.7.0-m7 / code22**, source `d726119`.
+[APK download](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47296744539/artifacts/15822856621)
+· [CI evidence/checksum](M7-CI-EVIDENCE.md). All310 JVM tests passed, not physical results.
+
 M6 settings/controls founder-accepted. Founder identified Play Protect interception
 as the installer-loop cause; see PHONE-INSTALL.md for the limited temporary workaround
 and immediate re-enable instruction. M7 only, no M8 visual refinement/M9 beta work.

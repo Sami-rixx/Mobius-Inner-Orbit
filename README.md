@@ -145,7 +145,8 @@ M4 baseline: 172 JVM tests across 14 suites. M5 expands this with Workshop/CRUD/
 action-routing suites: final M5 run passed 221 tests across 18 suites (CI gate
 >=220), plus five synthetic signing-policy tests. Exact source/APK are in M5 CI
 evidence. Final M6 passed259 JVM tests across21 suites plus10 Python signing/version
-policy tests; exact source/APK are in M6 CI evidence.
+policy tests. Final M7 passed310 JVM tests across26 suites plus10 Python policy tests;
+exact source/APK/checksum are in M7 CI evidence.
 They do not test actual WindowManager/native Views/permission UI/installer/OEM policy.
 Do not equate a green build with M7 physical-device/recovery/performance acceptance.
 
