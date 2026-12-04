@@ -80,6 +80,10 @@ internal class WorkshopStore(
         val old = mutable.value
         val draft = old.draft ?: throw IllegalArgumentException("No editor draft.")
         val saved = repository.saveAffirmation(old.route.affirmationId, draft.input())
+        // If a later settings write fails, retry edits this durable row, never duplicates it.
+        mutable.value = mutable.value.copy(document = repository.snapshot.value,
+            route = old.route.copy(affirmationId = saved.id))
+        selectForIsland(saved.id)
         mutable.value = mutable.value.copy(document = repository.snapshot.value,
             route = WorkshopRoute(WorkshopPage.COLLECTION, saved.collectionId), draft = null, originalDraft = null)
     }
@@ -97,6 +101,20 @@ internal class WorkshopStore(
         mutable.value = mutable.value.copy(document = repository.snapshot.value, route = WorkshopRoute())
     }
     fun toggleFavourite(id: String) = action { repository.toggleFavourite(id) }
+    fun showOnIsland(id: String) = action { selectForIsland(id) }
+    fun activateCollection(id: String) = action {
+        require(repository.snapshot.value.collections.any { it.id == id }) { "Collection no longer exists." }
+        settingsRepository.setActiveCollection(id)
+    }
+    fun filterFavourites(enabled: Boolean) = action { settingsRepository.setFavouritesOnly(enabled) }
+    private suspend fun selectForIsland(id: String) {
+        val row = repository.snapshot.value.affirmations.find { it.id == id }
+            ?: throw NoSuchElementException("Thought no longer exists.")
+        repository.selectAffirmation(id)
+        settingsRepository.setActiveCollection(row.collectionId)
+        // Explicit selection is visible even when the selected thought isn't a favourite.
+        settingsRepository.setFavouritesOnly(false)
+    }
 
     private fun action(block: suspend () -> Unit): kotlinx.coroutines.Job? {
         if (!mutable.value.loaded || mutable.value.busy) return null
@@ -104,7 +122,7 @@ internal class WorkshopStore(
         return scope.launch {
             try { block()
             } catch (cancelled: CancellationException) { throw cancelled
-            } catch (_: IOException) { error("Save failed. Check free storage and retry; your draft is retained.")
+            } catch (_: IOException) { error("Operation did not complete. Check free storage and retry; any editor draft is retained.")
             } catch (invalid: IllegalArgumentException) { error(invalid.message ?: "Check the form and try again.")
             } catch (missing: NoSuchElementException) { error(missing.message ?: "This item no longer exists.")
             } catch (_: Exception) { error("Operation failed; no success was reported. Keep your draft and retry.")

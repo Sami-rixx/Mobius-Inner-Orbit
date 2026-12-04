@@ -27,6 +27,7 @@ internal class IslandWindowController(
     private val onSettled: (IslandPosition) -> Unit,
     private val onFailure: (RuntimeException) -> Unit,
     private val onPresentation: (IslandPresentation.State) -> Unit = {},
+    private val onOpenWorkshop: () -> Unit = {},
 ) : IslandView.DragListener {
     private val context = if (Build.VERSION.SDK_INT >= 30) {
         val display = serviceContext.getSystemService(DisplayManager::class.java)
@@ -64,6 +65,7 @@ internal class IslandWindowController(
             dragListener = this@IslandWindowController
             onCollapse = { setExpanded(false) }
             onExpand = { setExpanded(true) }
+            onWorkshop = { collapseImmediately(); onOpenWorkshop() }
         }
         val layout = createLayout(island)
         manager.addView(island, layout)

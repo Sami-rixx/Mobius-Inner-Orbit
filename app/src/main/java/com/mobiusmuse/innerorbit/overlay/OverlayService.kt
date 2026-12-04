@@ -15,10 +15,10 @@ import android.provider.Settings
 import android.util.Log
 import android.view.WindowManager
 import com.mobiusmuse.innerorbit.R
+import com.mobiusmuse.innerorbit.MainActivity
 import com.mobiusmuse.innerorbit.OrbitApplication
-import com.mobiusmuse.innerorbit.content.ContentNavigation
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
+import com.mobiusmuse.innerorbit.content.observeContent
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collect
 import com.mobiusmuse.innerorbit.notification.OrbitNotification
@@ -124,13 +124,22 @@ class OverlayService : Service() {
                 onSettled = { PositionPersistence.save(applicationContext, it) },
                 onFailure = { fail(getString(R.string.overlay_failed), it) },
                 onPresentation = { OverlayRuntime.publishPresentation(it) },
+                onOpenWorkshop = {
+                    try {
+                        startActivity(Intent(this, MainActivity::class.java).addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    } catch (error: RuntimeException) {
+                        // Launch restrictions must not tear down a working island or lose content.
+                        Log.w(TAG, "Workshop launch unavailable; use the app launcher", error)
+                    }
+                },
             )
             controller?.show()
             OverlayRuntime.publish(OverlayRuntime.Phase.ON)
             Log.i(TAG, "Repository content attached; foreground service active")
-            combine(graph.affirmations.snapshot, graph.settings.settings) { document, preferences ->
-                IslandContent.from(this, ContentNavigation.select(document, preferences))
-            }.distinctUntilChanged().collect { controller?.updateContent(it) }
+            observeContent(graph.affirmations, graph.settings)
+                .map { IslandContent.from(this, it) }
+                .collect { controller?.updateContent(it) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {

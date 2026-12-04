@@ -93,6 +93,8 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
             WorkshopPage.HOME -> {
                 label("Your orbit", 20f)
                 label("${state.selection.collection?.name ?: "No active collection"}\n${state.selection.affirmation?.shortText ?: "No matching thoughts"}")
+                label(if (state.settings.favouritesOnly) "Island filter: favourites only" else "Island filter: all thoughts", 14f)
+                button(if (state.settings.favouritesOnly) "Show all on island" else "Only favourites on island") { store.filterFavourites(!state.settings.favouritesOnly) }
                 button("Favourites · ${state.document.affirmations.count { it.isFavourite }}") { store.navigate(WorkshopRoute(WorkshopPage.FAVOURITES)) }
                 button("New collection") { store.editCollection() }
                 label("Collections", 20f)
@@ -105,6 +107,7 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
             WorkshopPage.COLLECTION, WorkshopPage.FAVOURITES -> {
                 val collection = state.collections.find { it.id == state.route.collectionId }
                 label(if (state.route.page == WorkshopPage.FAVOURITES) "All favourites" else collection?.name ?: "Collection", 20f)
+                if (collection != null) button(if (state.selection.collection?.id == collection.id) "Active island collection" else "Use collection on island") { store.activateCollection(collection.id) }
                 if (collection?.origin == Origin.USER) {
                     button("Rename collection") { store.editCollection(collection.id) }
                     button("Delete collection") { confirm("Delete ${collection.name}?", "All thoughts in this collection, including favourites, will be permanently removed.") { store.deleteCollection(collection.id) } }
@@ -115,6 +118,7 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
                     label(row.shortText, 18f); label(row.text)
                     if (state.route.page == WorkshopPage.FAVOURITES) label(state.collections.find { it.id == row.collectionId }?.name ?: "")
                     row.attribution?.let { label(it, 14f) }; row.personalNote?.let { label(it, 14f) }
+                    button(if (state.selection.affirmation?.id == row.id) "Showing on island" else "Show on island") { store.showOnIsland(row.id) }
                     button("Edit thought") { store.edit(row.id) }
                     button(if (row.isFavourite) "Remove favourite" else "Favourite") { store.toggleFavourite(row.id) }
                     button("Delete thought") { confirm("Delete thought?", "This removes the saved thought. Cancelling keeps it unchanged.") { store.deleteThought(row.id) } }
@@ -150,6 +154,7 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
                     }
                 }
                 body.addView(spinner); formViews.add(spinner)
+                label("Saving shows this thought on the island immediately (and clears the favourites-only filter).", 14f)
                 button("Save thought") {
                     val current = store.state.value.draft ?: return@button
                     val paint = Paint().apply { textSize = 13 * activity.resources.displayMetrics.scaledDensity }

@@ -12,7 +12,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-internal class MemorySettings : SettingsRepository {
+internal open class MemorySettings : SettingsRepository {
     override val settings = MutableStateFlow(ContentSettings())
     override suspend fun initialize() = Unit
     override suspend fun setActiveCollection(id: String) { settings.value = settings.value.copy(activeCollectionId = id) }
@@ -22,9 +22,9 @@ class WorkshopStoreTest {
     @get:Rule val temporary = TemporaryFolder()
     private val stores = mutableListOf<WorkshopStore>()
     private fun repository() = JsonAffirmationRepository(AtomicContentFile(File(temporary.root, "content.json")), seed = { SevenChakras.seed(100) })
-    private suspend fun store(route: WorkshopRoute = WorkshopRoute(), draft: EditorDraft? = null): WorkshopStore {
+    private suspend fun store(route: WorkshopRoute = WorkshopRoute(), draft: EditorDraft? = null, settings: SettingsRepository = MemorySettings()): WorkshopStore {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-        val store = WorkshopStore(repository(), MemorySettings(), scope, route, draft)
+        val store = WorkshopStore(repository(), settings, scope, route, draft)
         stores.add(store)
         withTimeout(5000) { store.state.first { it.loaded } }
         return store
@@ -71,4 +71,79 @@ class WorkshopStoreTest {
         withTimeout(5000) { store.state.first { it.document.affirmations.any { a -> a.id == row.id } } }
         store.edit(row.id); assertEquals(EditorDraft.from(row), store.state.value.draft)
     }
+    private suspend fun awaitSelection(store: WorkshopStore, predicate: (ContentSelection) -> Boolean): ContentSelection =
+        withTimeout(5000) { observeContent(store.repository, store.settingsRepository).first(predicate) }
+
+    @Test fun createImmediatelyUpdatesServiceObservationWithoutRestart() = runBlocking {
+        val store = store(); val collection = store.repository.createCollection("Custom")
+        withTimeout(5000) { store.state.first { it.document.collections.any { c -> c.id == collection.id } } }
+        store.edit(collectionId = collection.id)
+        store.updateDraft(store.state.value.draft!!.copy(text = "Complete new thought", shortText = "New."))
+        store.saveDraft()!!.join()
+        val selection = awaitSelection(store) { it.affirmation?.shortText == "New." }
+        assertEquals(collection.id, selection.collection!!.id); assertEquals("Complete new thought", selection.affirmation!!.text)
+    }
+    @Test fun editThenDeleteImmediatelyUpdatesObservedSelection() = runBlocking {
+        val store = store(); val id = store.state.value.selection.affirmation!!.id
+        store.edit(id); store.updateDraft(store.state.value.draft!!.copy(text = "Changed full text", shortText = "Changed."))
+        store.saveDraft()!!.join()
+        assertEquals("Changed full text", awaitSelection(store) { it.affirmation?.shortText == "Changed." }.affirmation!!.text)
+        store.deleteThought(id)!!.join()
+        assertNotEquals(id, awaitSelection(store) { it.affirmation?.id != id }.affirmation!!.id)
+    }
+    @Test fun explicitNonFavouriteSelectionClearsFilterAndChangesCollection() = runBlocking {
+        val store = store(); val collection = store.repository.createCollection("Other")
+        val row = store.repository.saveAffirmation(null, AffirmationInput("Full", "Short.", collectionId = collection.id))
+        store.filterFavourites(true)!!.join(); store.showOnIsland(row.id)!!.join()
+        assertEquals(row.id, awaitSelection(store) { it.affirmation?.id == row.id }.affirmation!!.id)
+        assertFalse((store.settingsRepository as MemorySettings).settings.value.favouritesOnly)
+    }
+    @Test fun emptyFavouritesNeverLeaksUnfilteredContent() = runBlocking {
+        val store = store(); store.filterFavourites(true)!!.join()
+        assertNull(awaitSelection(store) { it.affirmation == null }.affirmation)
+        store.filterFavourites(false)!!.join()
+        assertNotNull(awaitSelection(store) { it.affirmation != null }.affirmation)
+    }
+    @Test fun deletingActiveCollectionObservesSafeFallback() = runBlocking {
+        val store = store(); val collection = store.repository.createCollection("Temporary")
+        val row = store.repository.saveAffirmation(null, AffirmationInput("Full", "Short.", collectionId = collection.id))
+        store.showOnIsland(row.id)!!.join(); store.deleteCollection(collection.id)!!.join()
+        assertEquals(SevenChakras.COLLECTION_ID, awaitSelection(store) { it.collection?.id != collection.id }.collection!!.id)
+    }
+    @Test fun browsingListsNeverChangesLiveSelection() = runBlocking {
+        val store = store(); val before = awaitSelection(store) { it.affirmation != null }
+        store.navigate(WorkshopRoute(WorkshopPage.FAVOURITES))
+        assertEquals(before, awaitSelection(store) { true })
+    }
+    @Test fun selectingDeletedRowFailsWithoutChangingSelection() = runBlocking {
+        val store = store(); val before = awaitSelection(store) { it.affirmation != null }
+        store.showOnIsland("missing")!!.join()
+        assertNotNull(store.state.value.error); assertEquals(before, awaitSelection(store) { true })
+    }
+    @Test fun collectionActivationRetainsFavouritesFilter() = runBlocking {
+        val store = store(); val collection = store.repository.createCollection("Empty")
+        store.filterFavourites(true)!!.join(); store.activateCollection(collection.id)!!.join()
+        val selection = awaitSelection(store) { it.collection?.id == collection.id }
+        assertNull(selection.affirmation)
+        assertTrue((store.settingsRepository as MemorySettings).settings.value.favouritesOnly)
+    }
+
+    @Test fun settingsFailureAfterContentSaveRetainsDraftAndRetryDoesNotDuplicate() = runBlocking {
+        val settings = object : MemorySettings() {
+            var fail = true
+            override suspend fun setActiveCollection(id: String) {
+                if (fail) { fail = false; throw java.io.IOException("Injected settings failure") }
+                super.setActiveCollection(id)
+            }
+        }
+        val store = store(settings = settings); store.edit()
+        val draft = store.state.value.draft!!.copy(text = "Durable once", shortText = "Once.")
+        store.updateDraft(draft); store.saveDraft()!!.join()
+        assertEquals(draft, store.state.value.draft); assertNotNull(store.state.value.error)
+        assertNotNull(store.state.value.route.affirmationId)
+        store.saveDraft()!!.join()
+        assertEquals(8, store.repository.snapshot.value.affirmations.size)
+        assertNull(store.state.value.draft); assertEquals("Once.", awaitSelection(store) { it.affirmation?.shortText == "Once." }.affirmation!!.shortText)
+    }
+
 }

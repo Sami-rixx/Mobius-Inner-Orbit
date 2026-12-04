@@ -12,9 +12,32 @@ permissions/foreground notification, small overlay, smooth slop-classified dragg
 safe snap, position persistence/rotation, expansion/collapse, restrained transition
 and adjacent keyboard-key pass-through. These are not agent-run device tests.
 
-M4 local content is implemented; **M4 device acceptance is pending**. M5+ is absent:
-no Workshop, editors, next/previous/favourite buttons, rotation timers, content
-import/export, chakra-specific themes or new visual controls.
+M4 is also accepted by founder report: stable-key in-place update, seeded pill/full
+text, persistence across restart/Airplane Mode, and intact M1–M3. **M5 Workshop is
+implemented for physical verification, not yet device-accepted.** M6+ remains absent:
+no appearance/behavior settings, rotation timers, import/export or chakra themes.
+
+## M5 Workshop
+
+- Native Views home with actual active collection/thought and service/permission
+  status; built-in/user collection lists and an independent all-favourites view.
+- Create/rename/delete user collections (built-in collection protected); create,
+  edit, move, favourite and delete thoughts with full text, concise pill preview,
+  optional personal note and attribution. Dirty draft confirmation and saved-state
+  restoration; errors retain input and durable writes precede reported success.
+- Save shows that thought on the running island immediately. Explicit Show on
+  island selects any row/collection and clears favourites-only. Separate collection
+  activation retains the filter; empty results stay explicitly empty.
+- Expanded Workshop button and collapsed stationary long press (on release) open
+  Workshop, collapsing first. Existing drafts are retained. Drag/slop/swipe/snap,
+  position persistence, tight bounds and 270ms transitions remain unchanged.
+- Schema 1 → 2 migration retains content. Seed edit/deletion markers prevent
+  intentional edits/deletions being overwritten/recreated on restart/seed upgrade.
+  Domain model fields remain unchanged. Do not install old M4 over schema-2 data.
+- Focused JVM tests cover routing/drafts, CRUD/migration/failure/restart and the
+  observable selection path used by the service. Native UI/device checks are pending.
+  [M5 checklist](docs/testing/M5-device-checklist.md),
+  [decision](docs/decisions/0006-M5-workshop.md).
 
 ## M4 local content
 
@@ -31,7 +54,7 @@ import/export, chakra-specific themes or new visual controls.
   not medical guidance or an in-app AI-generation feature.
 - Storage-independent AffirmationRepository exposes current/next/previous/favourite
   operations. Navigation is deterministic, wraps within the active collection and
-  respects the favourites filter. APIs only, no additional UI.
+  respects the favourites filter. M5 exposes favourite/selection controls; next/previous remain APIs only.
 - SettingsRepository persists activeCollectionId/favouritesOnly in Preferences
   DataStore, separately from accepted M2 position data.
 - Island reads shortText; expanded view reads full text/collection name. Flow changes
@@ -43,7 +66,7 @@ import/export, chakra-specific themes or new visual controls.
 One TYPE_APPLICATION_OVERLAY window, no full-screen touch interceptor or outside
 hit padding. Collapsed height 36 dp, content-measured width 88–240 dp. Expanded
 nominal 280 × 156 dp, safe-area constrained. Actual window dimensions animate over
-270 ms; long press remains inert. Drag/snap and collapsed-home DataStore persistence
+270 ms; M5 collapsed long press opens Workshop. Drag/snap and collapsed-home DataStore persistence
 remain independent of content. Outside touches, screen off, reopening the shell,
 configuration changes and delivered system-navigation broadcasts collapse the card.
 No foreground-app inspection; switches without those signals cannot universally
@@ -77,11 +100,15 @@ No Room, Compose, networking, analytics, accessibility or screen capture.
 
 ## Evidence and guides
 
-Final suite: 172 JVM tests across 14 suites, plus five synthetic signing-policy tests.
+M4 baseline: 172 JVM tests across 14 suites. M5 expands this with Workshop/CRUD/
+action-routing suites (CI gate >=220 tests, 18 required suites), plus five synthetic
+signing-policy tests. Exact final totals/source/APK are in M5 CI evidence.
 They do not test actual WindowManager/native Views/permission UI/installer/OEM policy.
-Do not equate a green build with M4 physical-device acceptance.
+Do not equate a green build with M5 physical-device acceptance.
 
 - [Phone installation and logs](docs/testing/PHONE-INSTALL.md)
+- [M5 device checklist](docs/testing/M5-device-checklist.md)
+- [M5 CI evidence](docs/testing/M5-CI-EVIDENCE.md)
 - [M4 device checklist](docs/testing/M4-device-checklist.md)
 - [M4 CI evidence](docs/testing/M4-CI-EVIDENCE.md)
 - [Stable-signing ADR](docs/decisions/0004-stable-development-signing.md)
