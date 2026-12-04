@@ -36,4 +36,7 @@ print(f"::notice title=JVM test results::{summary}; NOT physical-device acceptan
 visuals = Path("build/distribution/visuals")
 assert len(list(visuals.glob("*.png"))) >= 17, "Missing M8 native Canvas visual/motion evidence"
 assert (visuals / "README.txt").is_file(), "Visual evidence limitations missing"
+# Render recipients also receive the upstream fixture/font notices, not only repo references.
+shutil.copy2("app/src/test/resources/visual/LICENSE-matplotlib.txt", visuals / "LICENSE-matplotlib.txt")
+shutil.copy2("app/src/main/assets/licenses/source-serif-OFL.txt", visuals / "FONT-OFL.txt")
 print("::notice title=M8 visuals::17+ native Robolectric render PNGs exported; NOT RS4 screenshots")
