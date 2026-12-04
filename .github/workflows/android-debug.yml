@@ -83,7 +83,26 @@ jobs:
 
       - name: Run focused unit tests
         run: |
-          ./gradlew --no-daemon --console=plain :app:testDebugUnitTest
+          if ./gradlew --no-daemon --console=plain :app:testDebugUnitTest > build/unit-test-run.log 2>&1; then
+            cat build/unit-test-run.log
+          else
+            cat build/unit-test-run.log
+            python3 - <<'PYDIAG'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          log = Path("build/unit-test-run.log").read_text(errors="replace")[-10000:]
+          failures = []
+          for report in Path("app/build/test-results/testDebugUnitTest").glob("TEST-*.xml"):
+              root = ET.parse(report).getroot()
+              for case in root.findall("testcase"):
+                  for failure in list(case.findall("failure")) + list(case.findall("error")):
+                      failures.append(f"{root.get('name')}.{case.get('name')}: {failure.get('message')}\n{(failure.text or '')[:2000]}")
+          diagnostic = ("\n".join(failures) if failures else log)[-12000:]
+          diagnostic = diagnostic.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          print(f"::error title=Focused JVM failure diagnostic::{diagnostic}")
+          PYDIAG
+            exit 1
+          fi
           python3 .github/scripts/report-unit-tests.py
 
       - name: Run lint (non-blocking prototype checks)
