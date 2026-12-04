@@ -102,3 +102,13 @@ M3 documentation:
 - [Decision record](docs/decisions/0003-M3-expand-collapse.md)
 - [CI evidence](docs/testing/M3-CI-EVIDENCE.md)
 - [Device checklist](docs/testing/M3-device-checklist.md)
+
+## Stable development signing (pre-M4)
+
+Debug builds now require the founder-managed signing environment. CI restores the
+private keystore only to runner temporary storage and checks the expected public
+certificate before Gradle and after APK signing; absent inputs/mismatch fail closed.
+No ephemeral fallback, release signing, key artifact or secret in Git. Signing runs
+only on trusted branch pushes/manual dispatch, not pull-request events. See
+[ADR 0004](docs/decisions/0004-stable-development-signing.md). Historical ephemeral
+signing notes above apply only to older artifacts.

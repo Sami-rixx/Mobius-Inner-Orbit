@@ -78,3 +78,13 @@ workflow's third-party actions are permitted, and artifact/log retention allows
 30 days. Administrative API access is unavailable to this integration; do not
 infer policy from that access error. A successful run proves Actions execution
 worked for that run, not that every repository policy setting was inspected.
+
+## Stable development signing update (before M4)
+
+The founder approved/provisioned a stable JKS through four repository signing
+secrets plus the public ANDROID_DEV_CERT_SHA256 variable. New delivery builds must
+verify that pin both before and after signing; no fresh-key fallback. The original
+M0–M3 signing discussion above is historical. Moving from an old ephemeral M3 build
+may need one final uninstall. Builds using the new stable certificate should update
+in place; test that on the RS4 and do not uninstall between persistence/update tests.
+Signing key backup/rotation is the founder's responsibility, not an APK artifact.
