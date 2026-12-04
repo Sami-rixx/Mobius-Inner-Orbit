@@ -54,7 +54,8 @@ Install OVER M5 without uninstall/data-clear; report any loop rather than assume
   intentional edits/deletions being overwritten/recreated on restart/seed upgrade.
   Domain model fields remain unchanged. Do not install old M4 over schema-2 data.
 - Focused JVM tests cover routing/drafts, CRUD/migration/failure/restart and the
-  observable selection path used by the service. Native UI/device checks are pending.
+  observable selection path used by the service. M5 UI/live-update acceptance is
+  founder-reported; M6 physical verification remains pending.
   [M5 checklist](docs/testing/M5-device-checklist.md),
   [decision](docs/decisions/0006-M5-workshop.md).
 
@@ -122,9 +123,10 @@ No Room, Compose, networking, analytics, accessibility or screen capture.
 M4 baseline: 172 JVM tests across 14 suites. M5 expands this with Workshop/CRUD/
 action-routing suites: final M5 run passed 221 tests across 18 suites (CI gate
 >=220), plus five synthetic signing-policy tests. Exact source/APK are in M5 CI
-evidence.
+evidence. Final M6 passed259 JVM tests across21 suites plus10 Python signing/version
+policy tests; exact source/APK are in M6 CI evidence.
 They do not test actual WindowManager/native Views/permission UI/installer/OEM policy.
-Do not equate a green build with M5 physical-device acceptance.
+Do not equate a green build with M6 physical-device or in-place-update acceptance.
 
 - [Phone installation and logs](docs/testing/PHONE-INSTALL.md)
 - [M6 device checklist](docs/testing/M6-device-checklist.md)

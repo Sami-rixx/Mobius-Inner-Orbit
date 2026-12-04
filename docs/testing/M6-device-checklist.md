@@ -4,6 +4,10 @@ M5 was accepted by founder: Workshop/editor/live updates work flawlessly. Howeve
 M4 → M5 in-place installation looped; founder clean-installed M5. M5 functionality
 is accepted, **M4 → M5 update/data retention is not**. Cause remains unverified.
 
+Final APK: versionCode **19**, versionName **0.6.0-m6**, source `d5596c0`.
+[Download](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47288975588/artifacts/15818856289)
+· [CI evidence/checksum](M6-CI-EVIDENCE.md). All259 JVM tests passed; not device results.
+
 M6 only: native Settings, permissions, appearance, behaviour, reset. No M7 timers,
 rotation execution or lifecycle hardening. Record source/run/SHA/firmware/font scale.
 
