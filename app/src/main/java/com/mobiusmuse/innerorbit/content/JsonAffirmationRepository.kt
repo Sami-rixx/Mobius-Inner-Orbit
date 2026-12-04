@@ -93,6 +93,14 @@ internal class JsonAffirmationRepository(
         }
     }
 
+    override suspend fun rotate(settings: ContentSettings, mode: com.mobiusmuse.innerorbit.rotation.RotationMode): ContentSelection {
+        var selected = ContentSelection(null, null)
+        transaction { document ->
+            selected = com.mobiusmuse.innerorbit.rotation.RotationSelector.select(document, settings, mode)
+            document.copy(currentAffirmationId = selected.affirmation?.id ?: document.currentAffirmationId)
+        }
+        return selected
+    }
     override suspend fun current(settings: ContentSettings) = navigate(settings, 0)
     override suspend fun next(settings: ContentSettings) = navigate(settings, 1)
     override suspend fun previous(settings: ContentSettings) = navigate(settings, -1)

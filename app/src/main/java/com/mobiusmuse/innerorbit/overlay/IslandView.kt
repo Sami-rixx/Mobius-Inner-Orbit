@@ -29,8 +29,7 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
     fun setHaptics(enabled: Boolean) {
         hapticsEnabled = enabled
         isHapticFeedbackEnabled = enabled
-        collapseButton.isHapticFeedbackEnabled = enabled
-        workshopButton.isHapticFeedbackEnabled = enabled
+        controls().forEach { it.isHapticFeedbackEnabled = enabled }
     }
     private fun feedback(long: Boolean = false) {
         if (hapticsEnabled) performHapticFeedback(if (long) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.CLOCK_TICK)
@@ -39,7 +38,7 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
     fun setAppearance(value: IslandAppearance) {
         appearance = value.safe()
         backgroundPaint.alpha = (appearance.opacity * 255).toInt()
-        listOf(collapseButton, workshopButton).forEach {
+        controls().forEach {
             it.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.argb(
                 (appearance.opacity * 255).toInt(), 7, 26, 77))
         }
@@ -79,6 +78,7 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
     var dragListener: DragListener? = null
     var onCollapse: (() -> Unit)? = null
     var onExpand: (() -> Unit)? = null
+    var onNavigate: ((Int) -> Unit)? = null
     var onWorkshop: (() -> Unit)? = null
     private var pressedControl: Button? = null
     private var stableExpanded = false
@@ -115,6 +115,17 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
         setOnClickListener { if (!inputBlocked) { feedback(); onWorkshop?.invoke() } }
     }
 
+    private fun navigationButton(label: String, direction: Int) = Button(context).apply {
+        text = label; contentDescription = if (direction < 0) "Previous thought" else "Next thought"
+        setTextColor(Color.WHITE); setPadding(0, 0, 0, 0)
+        minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
+        backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(7, 26, 77))
+        setOnClickListener { if (!inputBlocked) { feedback(); onNavigate?.invoke(direction) } }
+    }
+    private val previousButton = navigationButton("‹", -1)
+    private val nextButton = navigationButton("›", 1)
+    private fun controls() = listOf(collapseButton, workshopButton, previousButton, nextButton)
+
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     fun collapsedSize(maxWidth: Int = Int.MAX_VALUE, maxHeight: Int = Int.MAX_VALUE): Pair<Int, Int> {
@@ -136,8 +147,7 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
         card.alpha = reveal
         card.importantForAccessibility = if (stableExpanded) IMPORTANT_FOR_ACCESSIBILITY_AUTO
             else IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        collapseButton.isEnabled = stableExpanded
-        workshopButton.isEnabled = stableExpanded
+        controls().forEach { it.isEnabled = stableExpanded }
         contentDescription = if (stableExpanded) null else thought
         importantForAccessibility = if (stableExpanded) IMPORTANT_FOR_ACCESSIBILITY_NO
             else IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -192,6 +202,8 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
                 val release = gesture.up(event.rawX, event.rawY, event.eventTime,
                     control != null && controlAt(event.rawX, event.rawY) === control)
                 val target = when (control) {
+                    previousButton -> IslandActionRouting.Control.PREVIOUS
+                    nextButton -> IslandActionRouting.Control.NEXT
                     workshopButton -> IslandActionRouting.Control.WORKSHOP
                     collapseButton -> IslandActionRouting.Control.COLLAPSE
                     else -> IslandActionRouting.Control.NONE
@@ -201,6 +213,8 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
                 else {
                     dragListener?.onCancel() // Release bookkeeping without moving/saving.
                     when (action) {
+                        IslandActionRouting.Action.PREVIOUS -> previousButton.performClick()
+                        IslandActionRouting.Action.NEXT -> nextButton.performClick()
                         IslandActionRouting.Action.EXPAND -> performClick()
                         IslandActionRouting.Action.COLLAPSE -> if (target == IslandActionRouting.Control.COLLAPSE &&
                             release == IslandGesture.Release.COLLAPSE_CONTROL) collapseButton.performClick() else onCollapse?.invoke()
@@ -231,7 +245,7 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
     private val controlLocation = IntArray(2)
     private fun controlAt(rawX: Float, rawY: Float): Button? {
         if (!stableExpanded) return null
-        return listOf(collapseButton, workshopButton).firstOrNull { control ->
+        return controls().firstOrNull { control ->
             control.getLocationOnScreen(controlLocation)
             control.isEnabled && rawX >= controlLocation[0] && rawX < controlLocation[0] + control.width &&
                 rawY >= controlLocation[1] && rawY < controlLocation[1] + control.height
@@ -269,7 +283,10 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
                 outline.setRoundRect(0, 0, view.width, view.height, cornerRadius())
             }
         }
+        controls().forEach { it.minWidth = 0; it.minimumWidth = 0; it.setSingleLine(true) }
         val actions = LinearLayout(context).apply {
+            addView(previousButton, LinearLayout.LayoutParams(dp(40), dp(48)))
+            addView(nextButton, LinearLayout.LayoutParams(dp(40), dp(48)))
             addView(workshopButton, LinearLayout.LayoutParams(0, dp(48), 1f))
             addView(collapseButton, LinearLayout.LayoutParams(0, dp(48), 1f))
         }
@@ -293,6 +310,8 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
         affirmationText.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels(16f))
         collapseButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels(14f))
         workshopButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels(14f))
+        previousButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels(20f))
+        nextButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels(20f))
         requestLayout()
         invalidate()
     }
@@ -306,6 +325,13 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         card.layout(0, 0, targetCardWidth, targetCardHeight)
+        controls().forEach { button ->
+            val requested = IslandSizing.fontPixels(density, resources.displayMetrics.scaledDensity, appearance.fontScale,
+                if (button === previousButton || button === nextButton) 20f else 14f)
+            val measured = button.paint.apply { textSize = requested }.measureText(button.text.toString())
+            button.setTextSize(TypedValue.COMPLEX_UNIT_PX, IslandSizing.fittedFont(requested, measured,
+                (button.width - button.paddingLeft - button.paddingRight).toFloat(), button.height.toFloat(), density))
+        }
         if (changed) invalidateOutline()
     }
 

@@ -1,5 +1,8 @@
 package com.mobiusmuse.innerorbit.settings
 
+import com.mobiusmuse.innerorbit.rotation.RotationMode
+import com.mobiusmuse.innerorbit.rotation.RotationSettings
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -20,8 +23,18 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
             values[FAVOURITES] = current.favouritesOnly
         }
     }
+    override suspend fun setRotationMode(mode: RotationMode) {
+        store.edit { it[MODE] = mode.name; it[behaviourKey(BehaviourSetting.AUTOMATIC_ROTATION)] = mode != RotationMode.MANUAL }
+    }
+    override suspend fun setRotationInterval(minutes: Int) { store.edit { it[INTERVAL] = RotationSettings.interval(minutes) } }
     override suspend fun setBehaviour(setting: BehaviourSetting, enabled: Boolean) {
-        store.edit { it[behaviourKey(setting)] = enabled }
+        store.edit { values ->
+            values[behaviourKey(setting)] = enabled
+            if (setting == BehaviourSetting.AUTOMATIC_ROTATION && enabled) {
+                val saved = try { values[MODE] } catch (_: ClassCastException) { null }
+                values[MODE] = RotationSettings.decodeMode(saved, true).name
+            }
+        }
     }
     override suspend fun requestPositionReset() {
         store.edit { it[RESET] = PositionResetRevision.next(decode(it).positionResetRevision) }
@@ -36,6 +49,8 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
     override suspend fun setFavouritesOnly(enabled: Boolean) { store.edit { it[FAVOURITES] = enabled } }
 
     companion object {
+        private val MODE = stringPreferencesKey("rotationMode")
+        private val INTERVAL = intPreferencesKey("rotationIntervalMinutes")
         private val RESET = longPreferencesKey("positionResetRevision")
         private fun behaviourKey(setting: BehaviourSetting) = booleanPreferencesKey(when (setting) {
             BehaviourSetting.HAPTICS -> "hapticsEnabled"
@@ -61,7 +76,10 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
                 appearanceValue(values, AppearanceSetting.FONT)), IslandBehaviour(
                     behaviourValue(values, BehaviourSetting.HAPTICS), behaviourValue(values, BehaviourSetting.BATTERY_CONSCIOUS),
                     behaviourValue(values, BehaviourSetting.HIDE_IN_LANDSCAPE), behaviourValue(values, BehaviourSetting.AUTOMATIC_ROTATION)),
-                try { (values[RESET] ?: 0L).coerceAtLeast(0) } catch (_: ClassCastException) { 0L })
+                try { (values[RESET] ?: 0L).coerceAtLeast(0) } catch (_: ClassCastException) { 0L },
+                RotationSettings(RotationSettings.decodeMode(try { values[MODE] } catch (_: ClassCastException) { null },
+                    behaviourValue(values, BehaviourSetting.AUTOMATIC_ROTATION)),
+                    RotationSettings.interval(try { values[INTERVAL] ?: 25 } catch (_: ClassCastException) { 25 })))
         }
     }
 }

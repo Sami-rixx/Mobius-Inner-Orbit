@@ -30,6 +30,7 @@ internal class IslandWindowController(
     private val onSettled: (IslandPosition) -> Unit,
     private val onFailure: (RuntimeException) -> Unit,
     private val onPresentation: (IslandPresentation.State) -> Unit = {},
+    private val onNavigate: (Int) -> Unit = {},
     private val onOpenWorkshop: () -> Unit = {},
     initialAppearance: IslandAppearance = IslandAppearance(),
 ) : IslandView.DragListener {
@@ -74,6 +75,7 @@ internal class IslandWindowController(
             dragListener = this@IslandWindowController
             onCollapse = { setExpanded(false) }
             onExpand = { setExpanded(true) }
+            onNavigate = this@IslandWindowController.onNavigate
             onWorkshop = { collapseImmediately(); onOpenWorkshop() }
         }
         val layout = createLayout(island)
@@ -380,6 +382,7 @@ internal class IslandWindowController(
         island.onCollapse = null
         island.onExpand = null
         island.onWorkshop = null
+        island.onNavigate = null
         island.dragListener = null
         island.cancelGesture()
         try {

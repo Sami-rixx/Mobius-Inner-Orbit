@@ -15,6 +15,12 @@ import org.junit.rules.TemporaryFolder
 internal open class MemorySettings : SettingsRepository {
     override val settings = MutableStateFlow(ContentSettings())
     override suspend fun initialize() = Unit
+    override suspend fun setRotationMode(mode: com.mobiusmuse.innerorbit.rotation.RotationMode) {
+        settings.value = settings.value.copy(rotation = settings.value.rotation.copy(mode = mode))
+    }
+    override suspend fun setRotationInterval(minutes: Int) {
+        settings.value = settings.value.copy(rotation = settings.value.rotation.copy(intervalMinutes = com.mobiusmuse.innerorbit.rotation.RotationSettings.interval(minutes)))
+    }
     override suspend fun setBehaviour(setting: BehaviourSetting, enabled: Boolean) {
         settings.value = settings.value.copy(behaviour = settings.value.behaviour.changed(setting, enabled))
     }

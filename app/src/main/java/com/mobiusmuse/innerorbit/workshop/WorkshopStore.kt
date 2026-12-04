@@ -129,6 +129,8 @@ internal class WorkshopStore(
             } finally { mutable.value = mutable.value.copy(busy = false) }
         }
     }
+    fun setRotationMode(mode: com.mobiusmuse.innerorbit.rotation.RotationMode) = action { settingsRepository.setRotationMode(mode) }
+    fun setRotationInterval(minutes: Int) = action { settingsRepository.setRotationInterval(minutes) }
     fun setBehaviour(setting: com.mobiusmuse.innerorbit.settings.BehaviourSetting, enabled: Boolean) =
         action { settingsRepository.setBehaviour(setting, enabled) }
     fun resetPosition() = action { settingsRepository.requestPositionReset() }

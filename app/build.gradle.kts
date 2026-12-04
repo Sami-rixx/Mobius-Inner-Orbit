@@ -16,8 +16,8 @@ android {
         applicationId = "com.mobiusmuse.innerorbit"
         minSdk = 26
         targetSdk = 33
-        versionCode = 19
-        versionName = "0.6.0-m6"
+        versionCode = 20
+        versionName = "0.7.0-m7-rotation"
     }
 
     signingConfigs {
@@ -49,6 +49,8 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     testImplementation("junit:junit:4.13.2")
+    // Virtual-clock rotation delay/pause tests only, not packaged in the APK.
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     // JVM implementation of Android's platform org.json for codec tests, not an APK dependency.
     testImplementation("org.json:json:20240303")
 }

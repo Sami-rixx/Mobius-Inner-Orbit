@@ -86,3 +86,28 @@ workflow's third-party actions are permitted, and artifact/log retention allows
 30 days. Administrative API access is unavailable to this integration; do not
 infer policy from that access error. A successful run proves Actions execution
 worked for that run, not that every repository policy setting was inspected.
+
+## Installer hangs/loops: founder-confirmed Play Protect interception
+
+For the RS4 debug APK, the founder identified Google Play Protect's **Scan apps
+with Play Protect** setting silently intercepting/hanging installation. Temporarily
+turning that setting off allowed immediate installation. This corrects the earlier
+unknown-cause M4→M5 installer-loop note; it was not evidence of a signing/version bug.
+M6 settings/controls have now been founder-accepted.
+
+For future trusted development builds or testers who encounter this specific issue:
+1. First verify the intended repository/source/run, APK SHA-256 and retained signing
+   certificate. Do not ignore a specific malware warning or trust an unknown APK.
+2. Prefer completing any visible Play Protect review/scan prompt. If installation
+   still silently hangs, record the installer result and check Play Protect.
+3. If you knowingly choose the founder's workaround for this verified private debug
+   build: Play Store → profile → Play Protect → Settings → temporarily turn off
+   **Scan apps with Play Protect**. Menu wording may differ by firmware/version.
+4. Retry installing OVER the previous version, without uninstalling or clearing data.
+5. **Immediately re-enable Scan apps with Play Protect after the attempt**, successful
+   or not. Do not leave protection off or use this as general advice for other APKs.
+
+This is a founder-observed device workaround, not a claim that all installer hangs
+have the same cause or that Play Protect has reviewed/approved our debug APK. No
+in-app disabling/bypass or security-setting automation is provided. Record any
+remaining failure instead of treating clean installation as update-persistence proof.

@@ -7,6 +7,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.IntentFilter
 import android.os.Build
+import android.os.SystemClock
+import com.mobiusmuse.innerorbit.rotation.RotationTimer
+import com.mobiusmuse.innerorbit.rotation.RotationSelector
 import android.content.res.Configuration
 import android.os.Handler
 import android.os.IBinder
@@ -34,6 +37,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 
 class OverlayService : Service() {
+    private var latestSettings = com.mobiusmuse.innerorbit.settings.ContentSettings()
+    private var rotation: RotationTimer? = null
+    private var manualNavigation: Job? = null
     private var positionRevision = 0L
     private var controller: IslandWindowController? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -114,6 +120,10 @@ class OverlayService : Service() {
             graph.settings.initialize()
             graph.affirmations.initialize()
             val settings = graph.settings.settings.first()
+            latestSettings = settings
+            rotation = RotationTimer(serviceScope, SystemClock::elapsedRealtime, rotate = {
+                graph.affirmations.rotate(latestSettings, latestSettings.rotation.mode)
+            }, onError = { Log.w(TAG, "Automatic rotation could not be saved; retrying at next interval", it) })
             val selected = graph.affirmations.current(settings)
             positionRevision = settings.positionResetRevision
             val saved = PositionPersistence.load(applicationContext, positionRevision)
@@ -126,6 +136,15 @@ class OverlayService : Service() {
                 initialAppearance = settings.appearance,
                 onSettled = { PositionPersistence.save(applicationContext, it, positionRevision) },
                 onFailure = { fail(getString(R.string.overlay_failed), it) },
+                onNavigate = { direction ->
+                    rotation?.reset()
+                    if (manualNavigation?.isActive != true) manualNavigation = serviceScope.launch {
+                        try {
+                            if (direction < 0) graph.affirmations.previous(latestSettings) else graph.affirmations.next(latestSettings)
+                        } catch (cancelled: CancellationException) { throw cancelled
+                        } catch (error: Exception) { Log.w(TAG, "Manual navigation save failed", error) }
+                    }
+                },
                 onPresentation = { OverlayRuntime.publishPresentation(it) },
                 onOpenWorkshop = {
                     try {
@@ -144,6 +163,11 @@ class OverlayService : Service() {
             combine(observeContent(graph.affirmations, graph.settings), graph.settings.settings) { selectedContent, preferences ->
                 IslandContent.from(this, selectedContent) to preferences
             }.collect { (content, preferences) ->
+                latestSettings = preferences
+                val document = graph.affirmations.snapshot.value
+                rotation?.update(RotationTimer.Plan(preferences.rotation,
+                    RotationSelector.candidates(document, preferences).map { it.id },
+                    com.mobiusmuse.innerorbit.content.ContentNavigation.select(document, preferences).collection?.id, preferences.favouritesOnly))
                 controller?.updateAppearance(preferences.appearance)
                 controller?.updateBehaviour(preferences.behaviour)
                 controller?.updateContent(content)
@@ -179,6 +203,8 @@ class OverlayService : Service() {
 
     private fun disable(error: String? = null) {
         OverlayRuntime.collapseForNavigation = null
+        rotation?.close(); rotation = null
+        manualNavigation?.cancel(); manualNavigation = null
         attachment?.cancel()
         attachment = null
         controller?.remove()
@@ -194,6 +220,7 @@ class OverlayService : Service() {
             unregisterReceiver(navigationReceiver)
             navigationReceiverRegistered = false
         }
+        rotation?.close(); rotation = null
         serviceScope.cancel() // Does not cancel application-scoped position writes.
         attachment = null
         if (watchingPermission) {

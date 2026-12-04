@@ -112,4 +112,18 @@ class DataStoreSettingsRepositoryTest {
         assertEquals(IslandAppearance(.4f, 1.1f, .9f), repo.settings.first().appearance)
     }
 
+    @Test fun legacyM6AutomaticToggleMigratesToSequentialAndDefaultInterval() {
+        val values = mutablePreferencesOf(androidx.datastore.preferences.core.booleanPreferencesKey("automaticRotationEnabled") to true)
+        assertEquals(com.mobiusmuse.innerorbit.rotation.RotationSettings(com.mobiusmuse.innerorbit.rotation.RotationMode.SEQUENTIAL), DataStoreSettingsRepository.decode(values).rotation)
+    }
+    @Test fun rotationModeAndBoundedIntervalPersistAndToggleStayConsistent() = runBlocking {
+        val repo = repository(); repo.setRotationMode(com.mobiusmuse.innerorbit.rotation.RotationMode.SHUFFLE); repo.setRotationInterval(Int.MAX_VALUE)
+        scopes.last().coroutineContext[Job]?.cancelAndJoin()
+        val reopened = repository(); val saved = reopened.settings.first()
+        assertEquals(com.mobiusmuse.innerorbit.rotation.RotationMode.SHUFFLE, saved.rotation.mode)
+        assertEquals(1440, saved.rotation.intervalMinutes); assertTrue(saved.behaviour.automaticRotationEnabled)
+        reopened.setRotationMode(com.mobiusmuse.innerorbit.rotation.RotationMode.MANUAL)
+        assertFalse(reopened.settings.first().behaviour.automaticRotationEnabled)
+    }
+
 }
