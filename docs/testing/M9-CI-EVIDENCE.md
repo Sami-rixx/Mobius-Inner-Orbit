@@ -14,7 +14,7 @@ NOT Play certification or a new production signer.
 | (c) release/config/docs | Commit introducing this document | Hosted final outcome recorded after verification |
 
 Code26→27→28; final0.9.0-m9-beta, package unchanged and greater than M8 code25.
-Required349+ JVM tests including all previous suites plus native Workshop scenes/
+Required350+ JVM tests including all previous suites plus native Workshop scenes/
 labels/targets/editor retention/island accessibility, fault-injected storage/100
 concurrent mutations/oversize/malformed/future-schema and rapid command/failure tests.
 Python policy gates include signing/version/privacy/release synthetic failures.

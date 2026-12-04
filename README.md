@@ -173,9 +173,11 @@ be detected. M7 adds best-effort sticky/boot recovery, never a force-stop/OEM su
 - No key in Git/cache/artifacts, no new production keystore or fresh debug-key fallback. M9 release uses the same pinned development identity.
   Trusted branch pushes/manual runs only; no signing untrusted PR code.
 - Every successful delivery uses actions/upload-artifact@v4 with stable name
-  **mobius-inner-orbit-debug-apk**, requesting 30-day retention.
-- Artifact: app-debug.apk, SHA256SUMS, source/toolchain/signature/certificate evidence,
-  runner assembly metrics and JUnit XML/test summary. No private content or keys.
+  **mobius-inner-orbit-beta-apks** for M9, requesting30-day retention (older milestones
+  used mobius-inner-orbit-debug-apk).
+- Artifact: preferred release/app-release.apk with release/SHA256SUMS and policy/
+  privacy evidence; diagnostic app-debug.apk with root SHA256SUMS, source/toolchain/
+  signature/certificate, runner metrics, lint and JUnit/Python summaries. No private content or keys.
 - Compile/tests/APK existence/ZIP/classes.dex/signature/pin/permissions/upload block.
   Lint stays visible/non-blocking, abortOnError=false (not a zero-findings claim).
 - Kotlin resolution fallback remains 2.0.21 manually, never change AGP 8.7.2 silently.

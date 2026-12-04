@@ -82,6 +82,18 @@ class WorkshopVisualTest {
         island.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, null)
         assertEquals(1, expands)
     }
+    @Test fun expandedIslandDefaultActionsHave48dpTargetsAndNames() = scene { activity, _, _, _ ->
+        val island = IslandView(activity, IslandContent("Short", "Full thought", "Collection"))
+        val size = island.expandedSize(384, 224)
+        island.renderReveal(1f, true)
+        island.measure(View.MeasureSpec.makeMeasureSpec(size.first, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(size.second, View.MeasureSpec.EXACTLY))
+        island.layout(0, 0, size.first, size.second)
+        val buttons = children(island).filterIsInstance<Button>()
+        assertEquals(4, buttons.size)
+        buttons.forEach { assertTrue("${it.text}: ${it.width}x${it.height}", it.width >= 48 && it.height >= 48)
+            assertTrue(!it.text.isNullOrBlank() || !it.contentDescription.isNullOrBlank()) }
+        assertEquals(setOf("Previous thought", "Next thought"), buttons.mapNotNull { it.contentDescription?.toString() }.toSet())
+    }
     @Test fun exportBrandedWorkshopHomeSettingsEditor() {
         listOf(WorkshopPage.HOME, WorkshopPage.SETTINGS, WorkshopPage.EDITOR).forEach { page ->
             scene(WorkshopRoute(page)) { _, _, _, root ->

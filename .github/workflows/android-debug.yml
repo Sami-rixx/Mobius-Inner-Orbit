@@ -100,7 +100,7 @@ jobs:
               root = ET.parse(report).getroot()
               for case in root.findall("testcase"):
                   for failure in list(case.findall("failure")) + list(case.findall("error")):
-                      failures.append(f"{root.get('name')}.{case.get('name')}: {failure.get('message')}\n{(failure.text or '')[:2000]}")
+                      failures.append(f"{root.get('name')}.{case.get('name')}: {failure.get('message')}\n{(failure.text or '')[:900]}\nRoot cause: {(failure.text or '')[-1700:]}")
           diagnostic = ("\n".join(failures) if failures else log)[-12000:]
           diagnostic = diagnostic.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
           print(f"::error title=Focused JVM failure diagnostic::{diagnostic}")

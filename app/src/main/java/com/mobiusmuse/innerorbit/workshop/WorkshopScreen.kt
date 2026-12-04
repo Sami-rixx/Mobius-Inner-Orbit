@@ -47,8 +47,8 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
         root.addView(TextView(activity).apply { text = "Inner Orbit · Workshop"; textSize = 22f; setTextColor(WorkshopBrand.GOLD) })
         root.addView(status)
         val controls = LinearLayout(activity)
-        controls.addView(enable, LinearLayout.LayoutParams(0, dp(48), 1f))
-        controls.addView(disable, LinearLayout.LayoutParams(0, dp(48), 1f))
+        controls.addView(enable, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        controls.addView(disable, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         root.addView(controls); root.addView(feedback); root.addView(back)
         root.addView(ScrollView(activity).apply { isFillViewport = true; addView(body) }, LinearLayout.LayoutParams(-1, 0, 1f))
         status.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -69,7 +69,12 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
     private fun confirm(title: String, message: String, action: () -> Unit) {
         val dialog = AlertDialog.Builder(activity).setTitle(title).setMessage(message)
             .setPositiveButton("Confirm") { _, _ -> action() }.setNegativeButton(android.R.string.cancel, null).show()
-        listOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE).forEach { WorkshopBrand.apply(dialog.getButton(it)) }
+        dialog.window?.let { window ->
+            window.setBackgroundDrawable(android.graphics.drawable.GradientDrawable().apply {
+                setColor(WorkshopBrand.BLUE); cornerRadius = dp(16).toFloat()
+            })
+            WorkshopBrand.apply(window.decorView)
+        }
     }
     private fun label(text: String, size: Float = 16f) = TextView(activity).apply {
         this.text = text; textSize = size; setPadding(0, dp(8), 0, dp(8)); body.addView(this)
