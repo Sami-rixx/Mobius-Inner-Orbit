@@ -72,6 +72,7 @@ class WorkshopVisualTest {
     }
     @Test fun islandTalkBackActionsPreserveTightBounds() = scene { activity, _, _, _ ->
         val island = IslandView(activity, IslandContent("Short", "Full thought", "Collection"))
+        activity.setContentView(island) // Exercise native long-click with an actual View parent.
         var expands = 0; var workshop = 0
         island.onExpand = { expands++ }; island.onWorkshop = { workshop++ }
         assertTrue(island.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, null))
