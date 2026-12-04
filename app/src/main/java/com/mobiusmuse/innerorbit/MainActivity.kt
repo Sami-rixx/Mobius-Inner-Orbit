@@ -9,6 +9,7 @@ import com.mobiusmuse.innerorbit.workshop.WorkshopStore
 import com.mobiusmuse.innerorbit.workshop.WorkshopScreen
 import com.mobiusmuse.innerorbit.workshop.WorkshopPage
 import com.mobiusmuse.innerorbit.workshop.WorkshopRouting
+import com.mobiusmuse.innerorbit.workshop.EditorDraft
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,7 +35,12 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         val retained = lastNonConfigurationInstance as? WorkshopStore
         store = retained ?: WorkshopStore(graph.affirmations, graph.settings,
-            initialRoute = WorkshopRouting.restore(savedInstanceState?.getString("workshop.page"), savedInstanceState?.getString("workshop.collection")))
+            initialRoute = WorkshopRouting.restore(savedInstanceState?.getString("workshop.page"), savedInstanceState?.getString("workshop.collection"),
+                savedInstanceState?.getString("workshop.affirmation"), savedInstanceState?.getBoolean("workshop.favourites") ?: false),
+            initialDraft = savedInstanceState?.takeIf { it.getBoolean("workshop.hasDraft") }?.let {
+                EditorDraft(it.getString("draft.text") ?: "", it.getString("draft.preview") ?: "", it.getString("draft.note") ?: "",
+                    it.getString("draft.attribution") ?: "", it.getString("draft.collection") ?: "")
+            }, initialCollectionName = savedInstanceState?.getString("workshop.collectionName"))
         screen = WorkshopScreen(this, store, onEnable = { permissions.requestEnable() }, onDisable = {
             stopService(Intent(this, OverlayService::class.java))
             screen.message(getString(R.string.disabled_feedback))
@@ -49,7 +55,8 @@ class MainActivity : Activity() {
 
     @Deprecated("Framework Activity back handling")
     override fun onBackPressed() {
-        if (store.state.value.route.page != WorkshopPage.HOME) store.back() else super.onBackPressed()
+        if (store.state.value.busy) return
+        if (store.state.value.route.page != WorkshopPage.HOME) screen.requestBack() else super.onBackPressed()
     }
 
     override fun onDestroy() {
@@ -84,6 +91,16 @@ class MainActivity : Activity() {
         permissions.save(outState)
         outState.putString("workshop.page", store.state.value.route.page.name)
         outState.putString("workshop.collection", store.state.value.route.collectionId)
+        val state = store.state.value
+        outState.putString("workshop.affirmation", state.route.affirmationId)
+        outState.putBoolean("workshop.favourites", state.route.returnToFavourites)
+        outState.putString("workshop.collectionName", state.collectionName)
+        state.draft?.let {
+            outState.putBoolean("workshop.hasDraft", true)
+            outState.putString("draft.text", it.text); outState.putString("draft.preview", it.shortText)
+            outState.putString("draft.note", it.personalNote); outState.putString("draft.attribution", it.attribution)
+            outState.putString("draft.collection", it.collectionId)
+        }
         super.onSaveInstanceState(outState)
     }
 

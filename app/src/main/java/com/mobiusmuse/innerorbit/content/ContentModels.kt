@@ -27,13 +27,15 @@ internal data class Affirmation(
     val updatedAt: Long,
 )
 
-/** Storage envelope, separate from domain model fields. Schema 1 is the first on-disk format. */
+/** Storage envelope, separate from domain model fields. Schema 2 migrates schema 1 and records intentional seed edits/deletions. */
 internal data class ContentSnapshot(
-    val schemaVersion: Int = 1,
+    val schemaVersion: Int = 2,
     val seedVersion: Int = 0,
     val collections: List<Collection> = emptyList(),
     val affirmations: List<Affirmation> = emptyList(),
     val currentAffirmationId: String? = null,
+    val seedOverrides: List<String> = emptyList(),
+    val seedDeletions: List<String> = emptyList(),
 )
 
 internal class InvalidContent(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -41,8 +43,14 @@ internal class UnsupportedContentVersion(val version: Int) : Exception("Unsuppor
 
 internal object ContentIntegrity {
     fun validate(snapshot: ContentSnapshot) {
-        if (snapshot.schemaVersion != 1) throw UnsupportedContentVersion(snapshot.schemaVersion)
+        if (snapshot.schemaVersion != 2) throw UnsupportedContentVersion(snapshot.schemaVersion)
         fun ensure(condition: Boolean, message: String) { if (!condition) throw InvalidContent(message) }
+        ensure(snapshot.seedOverrides.distinct().size == snapshot.seedOverrides.size &&
+            snapshot.seedDeletions.distinct().size == snapshot.seedDeletions.size, "Duplicate seed markers")
+        ensure(snapshot.seedOverrides.none { it in snapshot.seedDeletions }, "Conflicting seed markers")
+        ensure((snapshot.seedOverrides + snapshot.seedDeletions).all(ContentEditing::isSeedId), "Invalid seed marker ID")
+        ensure(snapshot.seedOverrides.all { id -> snapshot.affirmations.any { it.id == id } }, "Orphan seed override")
+        ensure(snapshot.seedDeletions.none { id -> snapshot.affirmations.any { it.id == id } }, "Deleted seed still present")
         ensure(snapshot.seedVersion >= 0, "Negative seed version")
         ensure(snapshot.collections.map { it.id }.distinct().size == snapshot.collections.size, "Duplicate collection ID")
         ensure(snapshot.collections.map { it.slug }.distinct().size == snapshot.collections.size, "Duplicate collection slug")

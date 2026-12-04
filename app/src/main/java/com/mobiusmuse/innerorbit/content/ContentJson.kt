@@ -11,6 +11,8 @@ internal object ContentJson {
         ContentIntegrity.validate(snapshot)
         val root = JSONObject().put("schemaVersion", snapshot.schemaVersion).put("seedVersion", snapshot.seedVersion)
             .put("currentAffirmationId", snapshot.currentAffirmationId ?: JSONObject.NULL)
+            .put("seedOverrides", JSONArray(snapshot.seedOverrides))
+            .put("seedDeletions", JSONArray(snapshot.seedDeletions))
         root.put("collections", JSONArray().apply {
             snapshot.collections.forEach { c -> put(JSONObject()
                 .put("id", c.id).put("name", c.name).put("slug", c.slug).put("description", c.description)
@@ -34,10 +36,10 @@ internal object ContentJson {
             val root = tokens.nextValue() as? JSONObject ?: throw InvalidContent("Expected object")
             if (tokens.nextClean() != '\u0000') throw InvalidContent("Trailing JSON content")
             val schema = root.integer("schemaVersion")
-            if (schema != 1) throw UnsupportedContentVersion(schema) // Never downgrade/overwrite newer documents.
+            if (schema !in 1..2) throw UnsupportedContentVersion(schema) // Never downgrade/overwrite newer documents.
             val collections = root.getJSONArray("collections")
             val affirmations = root.getJSONArray("affirmations")
-            val snapshot = ContentSnapshot(schema, root.integer("seedVersion"),
+            val snapshot = ContentSnapshot(2, root.integer("seedVersion"),
                 (0 until collections.length()).map { index ->
                     val c = collections.getJSONObject(index)
                     Collection(c.string("id"), c.string("name"), c.string("slug"), c.string("description"),
@@ -49,12 +51,19 @@ internal object ContentJson {
                         a.nullableString("attribution"), a.nullableString("personalNote"),
                         a.get("isFavourite") as? Boolean ?: throw InvalidContent("Expected favourite boolean"),
                         a.integer("sortOrder"), a.long("createdAt"), a.long("updatedAt"))
-                }, root.nullableString("currentAffirmationId"))
+                }, root.nullableString("currentAffirmationId"),
+                if (schema == 1) emptyList() else root.strings("seedOverrides"),
+                if (schema == 1) emptyList() else root.strings("seedDeletions"))
             ContentIntegrity.validate(snapshot)
             return snapshot
         } catch (error: JSONException) { throw InvalidContent("Malformed JSON document", error)
         } catch (error: IllegalArgumentException) { throw InvalidContent("Invalid content value", error)
         } catch (error: java.nio.charset.CharacterCodingException) { throw InvalidContent("Invalid UTF-8", error) }
+    }
+
+    private fun JSONObject.strings(key: String): List<String> {
+        val values = getJSONArray(key)
+        return (0 until values.length()).map { values.get(it) as? String ?: throw InvalidContent("Expected string marker") }
     }
 
     private fun JSONObject.string(key: String) = get(key) as? String ?: throw InvalidContent("Expected string: $key")

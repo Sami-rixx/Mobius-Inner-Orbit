@@ -41,13 +41,14 @@ internal object SeedMerger {
             else -> existingCollection
         }
         val byId = document.affirmations.associateBy { it.id }.toMutableMap()
-        seed.affirmations.forEach { row ->
+        seed.affirmations.filterNot { it.id in document.seedDeletions }.forEach { row ->
             val existing = byId[row.id]
-            if (existing != null && existing.collectionId != seed.collection.id) {
+            if (existing != null && existing.collectionId != seed.collection.id && existing.id !in document.seedOverrides) {
                 throw InvalidContent("Built-in affirmation ID collision")
             }
             byId[row.id] = when {
                 existing == null -> row
+                existing.id in document.seedOverrides -> existing
                 upgrade -> row.copy(createdAt = existing.createdAt, updatedAt = maxOf(existing.updatedAt, row.updatedAt),
                     isFavourite = existing.isFavourite, personalNote = existing.personalNote, attribution = existing.attribution)
                 else -> existing

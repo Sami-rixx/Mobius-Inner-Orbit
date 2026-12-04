@@ -7,6 +7,12 @@ import com.mobiusmuse.innerorbit.settings.ContentSettings
 internal interface AffirmationRepository {
     val snapshot: StateFlow<ContentSnapshot>
     suspend fun initialize()
+    suspend fun createCollection(name: String): Collection
+    suspend fun renameCollection(id: String, name: String)
+    suspend fun deleteCollection(id: String)
+    suspend fun saveAffirmation(id: String?, input: AffirmationInput): Affirmation
+    suspend fun deleteAffirmation(id: String)
+    suspend fun selectAffirmation(id: String)
     suspend fun current(settings: ContentSettings): ContentSelection
     suspend fun next(settings: ContentSettings): ContentSelection
     suspend fun previous(settings: ContentSettings): ContentSelection

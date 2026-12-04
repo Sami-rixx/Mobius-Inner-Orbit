@@ -55,10 +55,10 @@ class AtomicContentFileTest {
         assertEquals(fixture(), repo.snapshot.value)
     }
     @Test fun futureSchemaIsPreservedRatherThanReplacedWithBackup() = runBlocking {
-        file().writeText("{\"schemaVersion\":2}")
+        file().writeText("{\"schemaVersion\":3}")
         val repo = JsonAffirmationRepository(AtomicContentFile(file()))
         try { repo.initialize(); fail("Expected newer-schema refusal") } catch (_: UnsupportedContentVersion) { }
-        assertTrue(file().readText().contains(":2"))
+        assertTrue(file().readText().contains(":3"))
     }
     @Test fun invalidMutationNeverTouchesDisk() = runBlocking {
         val repo = JsonAffirmationRepository(AtomicContentFile(file()))

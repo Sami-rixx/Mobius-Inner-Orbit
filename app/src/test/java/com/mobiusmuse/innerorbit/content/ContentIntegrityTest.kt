@@ -29,11 +29,11 @@ class ContentIntegrityTest {
         ContentIntegrity.validate(fixture().copy(currentAffirmationId = "missing"))
     }
     @Test(expected = UnsupportedContentVersion::class) fun newerSchemaNeverSilentlyDowngraded() {
-        ContentJson.decode("{\"schemaVersion\":2}".toByteArray())
+        ContentJson.decode("{\"schemaVersion\":3}".toByteArray())
     }
     @Test(expected = InvalidContent::class) fun incompleteJsonRejected() { ContentJson.decode("{".toByteArray()) }
     @Test(expected = InvalidContent::class) fun numericStringNotCoerced() {
-        ContentJson.decode(String(ContentJson.encode(fixture())).replace("\"schemaVersion\": 1", "\"schemaVersion\": \"1\"").toByteArray())
+        ContentJson.decode(String(ContentJson.encode(fixture())).replace("\"schemaVersion\": 2", "\"schemaVersion\": \"2\"").toByteArray())
     }
     @Test(expected = InvalidContent::class) fun trailingGarbageRejected() { ContentJson.decode(ContentJson.encode(fixture()) + " garbage".toByteArray()) }
 }
