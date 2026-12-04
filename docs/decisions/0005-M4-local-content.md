@@ -45,3 +45,25 @@ DataStore (content_settings), leaving M2's position file/schema untouched. Missi
 wrong-type keys use defaults; initialization persists defaults without resetting
 choices. Corrupt DataStore is replaced with empty preferences. I/O failures surface,
 not a claim of durable successful setting storage.
+
+Stage (c): Domain-only current/next/previous/toggleFavourite APIs. Deterministic
+sortOrder then ID, collection scoped, wrap-around, unavailable cursor → first (or
+last for previous). Unknown active collection falls back deterministically without
+disabling favouritesOnly. Empty filter returns explicit empty selection, never a
+non-favourite fallback. Cursor/favourite changes commit atomically before returning;
+concurrent toggles serialize. Clock reversal cannot invalidate timestamps.
+
+The island constructor now requires an IslandContent projection supplied from the
+repository. No hardcoded thought/collection resources remain as source fallback.
+Expanded view uses full text and actual collection name; collapsed uses shortText.
+Existing dimensions/gestures/controls/color are unchanged. combine of repository
+snapshot and settings observes changes without timers/polling. Defer updates while
+a gesture or transition is active, then remeasure/clamp collapsed geometry without
+persisting expanded dimensions or inventing content actions. Disable cancels the
+service's collector/attachment; application-owned repository and writes survive
+service disable. Load failure safely stops overlay and leaves control screen usable.
+
+No Workshop, editing, favorites/navigation UI, user collection CRUD or future timer.
+Provisional seed copy is bundled and available offline, not fetched or generated
+at runtime. Review wording on RS4; all seven are unit-tested, only initial root is
+reachable on-device with this unchanged UI until future navigation controls.

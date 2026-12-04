@@ -1,114 +1,92 @@
 # Möbius Muse — Inner Orbit
 
-A private, offline, native Android thought companion. The product is a very small
-Deep Muse Blue island, not a dashboard. The founder's intent and approved baseline
-are preserved in [the founder note](docs/Founder_note.) and the
-[architecture](docs/architecture/Mobius-Inner-Orbit-Architecture-v1.0.md).
+A private, offline native Android thought companion, carried in a very small Deep
+Muse Blue island. [Founder note](docs/Founder_note.) and
+[approved architecture](docs/architecture/Mobius-Inner-Orbit-Architecture-v1.0.md)
+remain unchanged.
 
-## Current stage
+## Milestone status
 
-M1 is accepted based on the founder's report of RS4 installation, permission,
-foreground service and overlay tests. The pre-M2 floating-keyboard adjacent-key
-pass-through gate also passed by founder report: immediately outside the rectangular
-window registers; keys underneath (including transparent rounded corners inside
-that rectangle) can be intercepted. This is founder evidence, not an agent device test.
+M1, M2 and M3 are accepted **by founder-reported itel RS4 / Android 13 results**:
+permissions/foreground notification, small overlay, smooth slop-classified dragging,
+safe snap, position persistence/rotation, expansion/collapse, restrained transition
+and adjacent keyboard-key pass-through. These are not agent-run device tests.
 
-M2 is accepted based on founder RS4 results: smooth/slop-classified drag, safe snap,
-persistence/restart/rotation, adjacent-key pass-through and intact M1 flows. Preferences
-DataStore stores settled collapsed position and display configuration. No M3 device
-acceptance is claimed.
+M4 local content is implemented; **M4 device acceptance is pending**. M5+ is absent:
+no Workshop, editors, next/previous/favourite buttons, rotation timers, content
+import/export, chakra-specific themes or new visual controls.
 
-The bounded `TYPE_APPLICATION_OVERLAY` window remains pill-sized, never a full-screen
-touch layer, with no extra hit padding or keyboard focus. Service startup/disable
-and notification behavior remain M1. `START_NOT_STICKY` still requires manual
-re-enable after process loss. M3 adds expansion only; no content engine, rotation or Workshop.
+## M4 local content
+
+- Architecture Collection/Affirmation fields; versioned local JSON under private
+  `files/content/affirmations.json`, last-valid backup and quarantine recovery.
+- Atomic fsynced temp + rename, coroutine mutex/IO, publish only after successful
+  writes. Unknown newer schema refuses downgrade; I/O errors never masquerade as
+  a successful save. Android filesystem durability still needs device testing.
+- One normal built-in **The Seven Chakras** collection and seven stable-ID thoughts.
+  Seed on first app launch; repeat initialization is idempotent; merge upgrades
+  preserve favourites/notes and timestamps. No seven-mode application architecture.
+- Root preview **I am grounded.**, full text **I am grounded, and I meet this moment
+  with steadiness.** Seed copy is provisional reflective content for founder review,
+  not medical guidance or an in-app AI-generation feature.
+- Storage-independent AffirmationRepository exposes current/next/previous/favourite
+  operations. Navigation is deterministic, wraps within the active collection and
+  respects the favourites filter. APIs only, no additional UI.
+- SettingsRepository persists activeCollectionId/favouritesOnly in Preferences
+  DataStore, separately from accepted M2 position data.
+- Island reads shortText; expanded view reads full text/collection name. Flow changes
+  update content without restart, deferring during gestures/transitions. Empty
+  filtered collections show an explicit empty message, not unfiltered content.
+
+## Accepted island mechanics retained
+
+One TYPE_APPLICATION_OVERLAY window, no full-screen touch interceptor or outside
+hit padding. Collapsed height 36 dp, content-measured width 88–240 dp. Expanded
+nominal 280 × 156 dp, safe-area constrained. Actual window dimensions animate over
+270 ms; long press remains inert. Drag/snap and collapsed-home DataStore persistence
+remain independent of content. Outside touches, screen off, reopening the shell,
+configuration changes and delivered system-navigation broadcasts collapse the card.
+No foreground-app inspection; switches without those signals cannot universally
+be detected. No auto-start/force-stop survival promise (START_NOT_STICKY).
 
 ## Build and delivery
 
-- Kotlin 2.1.20, AGP 8.7.2, Gradle wrapper 8.9, JDK 17.
-- compileSdk 35, targetSdk 33, minSdk 26, build tools 35.0.0.
-- GitHub-hosted Ubuntu 24.04 builds; the phone need not compile anything.
-- Every successful workflow uploads `mobius-inner-orbit-debug-apk` using
-  `actions/upload-artifact@v4`, requesting 30-day retention.
-- The artifact includes `app-debug.apk`, `SHA256SUMS`, source/toolchain/signature
-  evidence, and assembly timing/resource observations.
-- No signing secrets or release keystore. Fresh-runner debug keys can differ;
-  uninstall the previous prototype if Android rejects an update.
-- Lint remains non-blocking for this prototype; compile, tests, APK validation and upload block.
-- If Kotlin 2.1.20 fails to resolve, the approved fallback is Kotlin 2.0.21;
-  **do not change AGP 8.7.2**. Do not change versions automatically in CI.
+- Kotlin 2.1.20, AGP 8.7.2, Gradle wrapper 8.9, JDK 17; build-tools 35.0.0.
+- compileSdk 35 / targetSdk 33 / minSdk 26. RS4 Android 13 remains the acceptance target.
+- GitHub-hosted Ubuntu 24.04 builds, no phone compilation needed.
+- Stable founder-managed development signing is mandatory, verified before Gradle
+  and on the finished APK. Missing secrets/fingerprint mismatch fail closed.
+- No key in Git/cache/artifacts, no release keystore or fresh debug-key fallback.
+  Trusted branch pushes/manual runs only; no signing untrusted PR code.
+- Every successful delivery uses actions/upload-artifact@v4 with stable name
+  **mobius-inner-orbit-debug-apk**, requesting 30-day retention.
+- Artifact: app-debug.apk, SHA256SUMS, source/toolchain/signature/certificate evidence,
+  runner assembly metrics and JUnit XML/test summary. No private content or keys.
+- Compile/tests/APK existence/ZIP/classes.dex/signature/pin/permissions/upload block.
+  Lint stays visible/non-blocking, abortOnError=false (not a zero-findings claim).
+- Kotlin resolution fallback remains 2.0.21 manually, never change AGP 8.7.2 silently.
 
-With JDK 17 and the SDK installed, the equivalent build is:
+Local builds require SDK/JDK and private signing inputs ANDROID_DEV_KEYSTORE_PATH,
+ANDROID_DEV_STORE_PASSWORD, ANDROID_DEV_KEY_ALIAS, ANDROID_DEV_KEY_PASSWORD. Do not
+put them in Git. Equivalent command: `./gradlew --no-daemon :app:testDebugUnitTest
+:app:assembleDebug`. Normal delivery is through Actions, not local phone builds.
 
-```sh
-./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
-```
+Runtime dependencies: DataStore 1.1.7/coroutines-android 1.10.2 (already present).
+JSON uses Android's platform org.json; org.json:json:20240303 and JUnit are test-only.
+No Room, Compose, networking, analytics, accessibility or screen capture.
 
-Local Android toolchain availability is not required for phone-first delivery.
-See [phone installation and log access](docs/testing/PHONE-INSTALL.md).
-Repository Actions policy must be checked by the founder under **Settings →
-Actions**; the integration cannot inspect its administrative settings.
+## Evidence and guides
 
-## Verification and decisions
+Final suite: 172 JVM tests across 14 suites, plus five synthetic signing-policy tests.
+They do not test actual WindowManager/native Views/permission UI/installer/OEM policy.
+Do not equate a green build with M4 physical-device acceptance.
 
-- [M0/M1 decision record](docs/decisions/0001-M0-M1-baseline.md)
-- [Recorded CI evidence](docs/testing/CI-EVIDENCE.md)
-- [Historical M0/M1 checklist](docs/testing/M0-M1-device-checklist.md)
-- [M2 device checklist — not yet run](docs/testing/M2-device-checklist.md)
-- [M2 decision record](docs/decisions/0002-M2-position-and-gestures.md)
-- [M2 CI evidence](docs/testing/M2-CI-EVIDENCE.md)
+- [Phone installation and logs](docs/testing/PHONE-INSTALL.md)
+- [M4 device checklist](docs/testing/M4-device-checklist.md)
+- [M4 CI evidence](docs/testing/M4-CI-EVIDENCE.md)
+- [Stable-signing ADR](docs/decisions/0004-stable-development-signing.md)
+- [M4 data/seed/settings ADR](docs/decisions/0005-M4-local-content.md)
+- Historical evidence/checklists for M0–M3 remain under docs/testing.
 
-The suite contains 112 JVM tests across eight suites: M1/M2 regression checks plus
-M3 gesture arbitration, transient presentation/rotation gate, transition geometry
-and saved collapsed-home policy. They are not Android instrumentation or device
-tests. CI requires all eight suites and at least 112 tests with no failures,
-errors or skips. The 270 ms Android animator, actual window/input timing and native
-text/button rendering still require RS4 verification. M4+ is not implemented.
-
-## M2 dependencies
-
-Preferences DataStore 1.1.7 and Kotlin Coroutines Android 1.10.2 implement only the
-approved M2 position persistence/asynchronous I/O. There is no content repository,
-rotation timer, network permission or extra UI framework. Writes happen on release,
-not per drag frame. The existing fresh-runner debug signing limitation means an
-uninstall between APK builds erases the saved position; test restoration within
-the same installation. Stable signing remains required before user-created content.
-
-## M3 — expand/collapse prototype
-
-Tap the collapsed pill to expand; tap Collapse or swipe down on the expanded card
-to collapse. Native text/control children show the full static `I am becoming.` and
-`Inner Orbit · Prototype`, a display-only collection label, not an M4 repository.
-The card is normally 280 × 156 dp, safe-area constrained, never over 180 dp tall.
-The same window resizes over 270 ms with restrained easing and no overshoot; there
-is no preallocated full-screen or expanded-size collapsed touch window.
-
-Collapsed dragging remains M2. In expanded mode, predominantly downward initial
-movement selects swipe-collapse; other movement selects drag. Long press does
-nothing. Presentation is process-local, never persisted. Outside-touch observation
-on this small window collapses without consuming the underlying app's gesture;
-screen off, reopening the shell, configuration changes and system-dialog-close
-broadcasts also reset to collapsed. App switches without an observable navigation
-signal cannot be universally detected without violating the offline/privacy design.
-Test the actual RS4 navigation cases; no foreground-app inspection is introduced.
-
-Only completed drag releases persist collapsed-size position. Expansion/temporary
-card clamping never overwrites it. There is a future rotation-blocked presentation
-gate, but no content rotation timer or M4+ functionality is implemented.
-
-See [M3 physical-device checklist](docs/testing/M3-device-checklist.md).
-
-M3 documentation:
-- [Decision record](docs/decisions/0003-M3-expand-collapse.md)
-- [CI evidence](docs/testing/M3-CI-EVIDENCE.md)
-- [Device checklist](docs/testing/M3-device-checklist.md)
-
-## Stable development signing (pre-M4)
-
-Debug builds now require the founder-managed signing environment. CI restores the
-private keystore only to runner temporary storage and checks the expected public
-certificate before Gradle and after APK signing; absent inputs/mismatch fail closed.
-No ephemeral fallback, release signing, key artifact or secret in Git. Signing runs
-only on trusted branch pushes/manual dispatch, not pull-request events. See
-[ADR 0004](docs/decisions/0004-stable-development-signing.md). Historical ephemeral
-signing notes above apply only to older artifacts.
+Repository-wide Actions allowlists/retention remain for the founder to inspect in
+Settings → Actions; successful runs prove delivery for those runs, not admin access.

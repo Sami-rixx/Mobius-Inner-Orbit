@@ -23,6 +23,7 @@ import kotlin.math.roundToInt
 internal class IslandWindowController(
     serviceContext: Context,
     initialPosition: IslandPosition?,
+    initialContent: IslandContent,
     private val onSettled: (IslandPosition) -> Unit,
     private val onFailure: (RuntimeException) -> Unit,
     private val onPresentation: (IslandPresentation.State) -> Unit = {},
@@ -35,6 +36,8 @@ internal class IslandWindowController(
     } else serviceContext
     private val manager = context.getSystemService(WindowManager::class.java)
     private var view: IslandView? = null
+    private var content = initialContent
+    private var pendingContent: IslandContent? = null
     private val presentation = IslandPresentation()
     private var transition: ValueAnimator? = null
     private var reveal = 0f
@@ -57,7 +60,7 @@ internal class IslandWindowController(
 
     fun show() {
         if (view != null) return
-        val island = IslandView(context).apply {
+        val island = IslandView(context, content).apply {
             dragListener = this@IslandWindowController
             onCollapse = { setExpanded(false) }
             onExpand = { setExpanded(true) }
@@ -68,6 +71,26 @@ internal class IslandWindowController(
         params = layout
         collapsedHome = currentPosition()
         currentPosition()?.let { preferredEdge = IslandGeometry.nearestEdge(safe, it) }
+    }
+
+    fun updateContent(next: IslandContent) {
+        pendingContent = next
+        applyPendingContent()
+    }
+
+    private fun applyPendingContent() {
+        val island = view ?: return
+        if (island.isGestureActive || presentation.isTransitioning) return
+        val next = pendingContent ?: return
+        pendingContent = null
+        if (next == content) return
+        content = next
+        island.setContent(next)
+        val home = collapsedHome ?: currentPosition() ?: return
+        val size = island.collapsedSize()
+        collapsedHome = IslandGeometry.snap(safe, home.copy(width = size.first, height = size.second), preferredEdge, margin)
+        if (!presentation.isExpanded) applyBounds(checkNotNull(collapsedHome))
+        // Native expanded text relayouts in the existing bounded card; no automatic expansion/collapse.
     }
 
     /** Safe interruption also used by lifecycle events; only explicit gestures may expand. */
@@ -84,6 +107,7 @@ internal class IslandWindowController(
         island.inputBlocked = false
         island.renderReveal(0f, false)
         onPresentation(presentation.state)
+        applyPendingContent()
     }
 
     fun setExpanded(expand: Boolean) {
@@ -126,6 +150,7 @@ internal class IslandWindowController(
                 island.inputBlocked = false
                 island.renderReveal(reveal, expand)
                 onPresentation(presentation.state)
+                applyPendingContent()
             }
         })
         animation.start()
@@ -179,6 +204,7 @@ internal class IslandWindowController(
         anchor = IslandPosition(settled.x, settled.y, preferredEdge,
             displayConfiguration, settled.width, settled.height)
         onSettled(checkNotNull(anchor))
+        applyPendingContent()
     }
 
     override fun onCancel() {
@@ -186,6 +212,7 @@ internal class IslandWindowController(
         val origin = dragOrigin
         dragOrigin = null
         if (origin != null) applyPosition(IslandGeometry.clamp(safe, origin, margin))
+        applyPendingContent()
     }
 
     private fun currentPosition(): IslandGeometry.Placement? = params?.let {
@@ -293,6 +320,7 @@ internal class IslandWindowController(
         params = null
         dragOrigin = null
         collapsedHome = null
+        pendingContent = null
         reveal = 0f
         island.onCollapse = null
         island.onExpand = null

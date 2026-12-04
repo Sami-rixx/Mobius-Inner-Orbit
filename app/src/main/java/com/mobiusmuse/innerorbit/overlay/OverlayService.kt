@@ -15,6 +15,12 @@ import android.provider.Settings
 import android.util.Log
 import android.view.WindowManager
 import com.mobiusmuse.innerorbit.R
+import com.mobiusmuse.innerorbit.OrbitApplication
+import com.mobiusmuse.innerorbit.content.ContentNavigation
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collect
 import com.mobiusmuse.innerorbit.notification.OrbitNotification
 import com.mobiusmuse.innerorbit.position.PositionPersistence
 import kotlinx.coroutines.CancellationException
@@ -103,24 +109,32 @@ class OverlayService : Service() {
 
     private suspend fun attachIsland() {
         try {
+            val graph = (application as OrbitApplication).content
+            graph.settings.initialize()
+            graph.affirmations.initialize()
+            val settings = graph.settings.settings.first()
+            val selected = graph.affirmations.current(settings)
             val saved = PositionPersistence.load(applicationContext)
             currentCoroutineContext().ensureActive()
             if (!Settings.canDrawOverlays(this)) {
                 fail(getString(R.string.overlay_permission_missing))
                 return
             }
-            controller = IslandWindowController(this, saved,
+            controller = IslandWindowController(this, saved, IslandContent.from(this, selected),
                 onSettled = { PositionPersistence.save(applicationContext, it) },
                 onFailure = { fail(getString(R.string.overlay_failed), it) },
                 onPresentation = { OverlayRuntime.publishPresentation(it) },
             )
             controller?.show()
             OverlayRuntime.publish(OverlayRuntime.Phase.ON)
-            Log.i(TAG, "Island attached; foreground service active")
+            Log.i(TAG, "Repository content attached; foreground service active")
+            combine(graph.affirmations.snapshot, graph.settings.settings) { document, preferences ->
+                IslandContent.from(this, ContentNavigation.select(document, preferences))
+            }.distinctUntilChanged().collect { controller?.updateContent(it) }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (error: RuntimeException) {
-            fail(getString(R.string.overlay_failed), error)
+        } catch (error: Exception) {
+            fail(getString(R.string.content_failed), error)
         }
     }
 

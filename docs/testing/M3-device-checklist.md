@@ -1,6 +1,12 @@
 # M3 founder physical-device checklist
 
-Status: NOT RUN. M2 was accepted by the founder on the Android 13 itel RS4,
+Acceptance update: M3 accepted by founder report before M4. The APK installed;
+tap-expand/swipe-collapse, restrained 270 ms transition, drag-vs-tap distinction,
+dynamic window-bound pass-through and intact M1/M2 behavior were verified on RS4.
+This is founder-reported evidence, not agent-run instrumentation. Historical boxes
+below were not individually reported (do not infer every accessibility/scaling case).
+
+Historical checklist status before that report: NOT RUN. M2 was accepted by the founder on the Android 13 itel RS4,
 including smooth drag, slop classification, snap, safe bounds, persistence across
 app restarts/rotation, adjacent-key pass-through and intact M1 permission/notification
 flows. That evidence does not automatically accept the new M3 code.

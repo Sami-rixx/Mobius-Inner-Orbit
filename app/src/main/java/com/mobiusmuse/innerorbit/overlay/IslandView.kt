@@ -21,7 +21,31 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** One custom-drawn surface; native expanded text/button children stay inside its actual window. */
-internal class IslandView(context: Context) : FrameLayout(context) {
+internal class IslandView(context: Context, initialContent: IslandContent) : FrameLayout(context) {
+    private var thought = initialContent.shortText
+    private val collectionText = TextView(context).apply {
+        text = initialContent.collectionName
+        setTextColor(Color.WHITE)
+        textSize = 12f
+    }
+    private val affirmationText = TextView(context).apply {
+        text = initialContent.text
+        setTextColor(Color.WHITE)
+        textSize = 16f
+        setTypeface(typeface, Typeface.NORMAL)
+        setPadding(0, dp(6), 0, dp(6))
+    }
+
+    val isGestureActive get() = gesture.state != IslandGesture.State.IDLE
+
+    fun setContent(content: IslandContent) {
+        thought = content.shortText
+        collectionText.text = content.collectionName
+        affirmationText.text = content.text
+        contentDescription = if (stableExpanded) null else thought
+        refreshTypography()
+    }
+
     interface DragListener {
         fun onPress()
         fun onDrag(delta: IslandGesture.Delta)
@@ -41,18 +65,8 @@ internal class IslandView(context: Context) : FrameLayout(context) {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(14), dp(10), dp(14), dp(8))
         visibility = GONE
-        addView(TextView(context).apply {
-            setText(R.string.island_collection)
-            setTextColor(Color.WHITE)
-            textSize = 12f
-        }, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        addView(TextView(context).apply {
-            setText(R.string.island_thought)
-            setTextColor(Color.WHITE)
-            textSize = 16f
-            setTypeface(typeface, Typeface.NORMAL)
-            setPadding(0, dp(6), 0, dp(6))
-        }, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        addView(collectionText, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(affirmationText, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
     }
     private val collapseButton = Button(context).apply {
         setText(R.string.collapse_island)
@@ -194,7 +208,6 @@ internal class IslandView(context: Context) : FrameLayout(context) {
         color = Color.WHITE
         textAlign = Paint.Align.CENTER
     }
-    private val thought = context.getString(R.string.island_thought)
     private val density get() = resources.displayMetrics.density
 
     init {

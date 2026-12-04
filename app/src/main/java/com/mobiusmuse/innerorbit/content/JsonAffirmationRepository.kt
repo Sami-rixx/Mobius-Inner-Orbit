@@ -1,5 +1,6 @@
 package com.mobiusmuse.innerorbit.content
 
+import com.mobiusmuse.innerorbit.settings.ContentSettings
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +15,7 @@ internal class JsonAffirmationRepository(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val reportRecovery: (String) -> Unit = {},
     private val seed: (() -> ContentSeed)? = null,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : AffirmationRepository {
     private val mutex = Mutex()
     private var initialized = false
@@ -21,6 +23,29 @@ internal class JsonAffirmationRepository(
     override val snapshot = mutable.asStateFlow()
 
     override suspend fun initialize() { transaction { it } }
+
+    override suspend fun current(settings: ContentSettings) = navigate(settings, 0)
+    override suspend fun next(settings: ContentSettings) = navigate(settings, 1)
+    override suspend fun previous(settings: ContentSettings) = navigate(settings, -1)
+
+    private suspend fun navigate(settings: ContentSettings, direction: Int): ContentSelection {
+        var selected = ContentSelection(null, null)
+        transaction { document ->
+            selected = ContentNavigation.select(document, settings, direction)
+            document.copy(currentAffirmationId = selected.affirmation?.id ?: document.currentAffirmationId)
+        }
+        return selected
+    }
+
+    override suspend fun toggleFavourite(id: String): Affirmation {
+        var updated: Affirmation? = null
+        transaction { document ->
+            val previous = document.affirmations.find { it.id == id } ?: throw NoSuchElementException("Unknown affirmation ID")
+            updated = previous.copy(isFavourite = !previous.isFavourite, updatedAt = maxOf(clock(), previous.updatedAt))
+            document.copy(affirmations = document.affirmations.map { if (it.id == id) checkNotNull(updated) else it })
+        }
+        return checkNotNull(updated)
+    }
 
     internal suspend fun transaction(change: (ContentSnapshot) -> ContentSnapshot): ContentSnapshot = withContext(io) {
         mutex.withLock {
