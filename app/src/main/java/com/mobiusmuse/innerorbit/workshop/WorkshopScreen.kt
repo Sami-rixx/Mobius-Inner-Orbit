@@ -22,7 +22,8 @@ import kotlin.math.min
 
 /** Native Views. Active editor widgets are retained during Flow updates so typing/focus never reset. */
 internal class WorkshopScreen(private val activity: Activity, private val store: WorkshopStore,
-    onEnable: () -> Unit, onDisable: () -> Unit) {
+    onEnable: () -> Unit, onDisable: () -> Unit,
+    private val onFixOverlay: () -> Unit, private val onFixNotifications: () -> Unit) {
     private val root = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), 0) }
     private val status = TextView(activity).apply { textSize = 14f }
     private val feedback = TextView(activity).apply { textSize = 14f; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
@@ -32,6 +33,12 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
     private val back = Button(activity).apply { text = "Back"; setOnClickListener { requestBack() } }
     private var lastRoute: WorkshopRoute? = null
     private var editorViews = false
+    private var permissionText: TextView? = null
+    private var permissionSummary = "Checking permissions…"
+    fun permissions(overlay: Boolean, notifications: Boolean) {
+        permissionSummary = "Overlay: ${if (overlay) "Allowed" else "Not allowed"}\nNotifications: ${if (notifications) "Allowed" else "Not allowed / blocked"}"
+        permissionText?.text = permissionSummary
+    }
     private val formViews = mutableListOf<View>()
 
     init {
@@ -87,10 +94,11 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
         if (editorViews && lastRoute == state.route && state.loaded) {
             formViews.forEach { it.isEnabled = !state.busy }; return
         }
-        body.removeAllViews(); formViews.clear(); editorViews = false; lastRoute = state.route
+        body.removeAllViews(); permissionText = null; formViews.clear(); editorViews = false; lastRoute = state.route
         if (!state.loaded) { label("Loading local thoughts…"); return }
         when (state.route.page) {
             WorkshopPage.HOME -> {
+                button("Settings") { store.navigate(WorkshopRoute(WorkshopPage.SETTINGS)) }
                 label("Your orbit", 20f)
                 label("${state.selection.collection?.name ?: "No active collection"}\n${state.selection.affirmation?.shortText ?: "No matching thoughts"}")
                 label(if (state.settings.favouritesOnly) "Island filter: favourites only" else "Island filter: all thoughts", 14f)
@@ -123,6 +131,15 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
                     button(if (row.isFavourite) "Remove favourite" else "Favourite") { store.toggleFavourite(row.id) }
                     button("Delete thought") { confirm("Delete thought?", "This removes the saved thought. Cancelling keeps it unchanged.") { store.deleteThought(row.id) } }
                 }
+            }
+            WorkshopPage.SETTINGS -> {
+                label("Settings", 22f)
+                label("Permission Status", 20f)
+                permissionText = label(permissionSummary)
+                button("Manage overlay permission") { onFixOverlay() }
+                button("Manage notification permission") { onFixNotifications() }
+                label("Notification denial does not block the foreground service. Its notification may be absent from the drawer; Android still exposes the active service in system interfaces.", 14f)
+                label("Private by design · offline · no analytics or app inspection", 14f)
             }
             WorkshopPage.COLLECTION_FORM -> {
                 editorViews = true

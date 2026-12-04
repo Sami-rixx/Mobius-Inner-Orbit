@@ -30,4 +30,14 @@ class WorkshopRoutingTest {
         assertEquals(7, WorkshopState(document = document, route = WorkshopRoute(WorkshopPage.COLLECTION, SevenChakras.COLLECTION_ID)).rows.size)
         assertEquals(0, WorkshopState(document = document, route = WorkshopRoute(WorkshopPage.COLLECTION, "missing")).rows.size)
     }
+    @Test fun settingsRestoresAndBackReturnsHome() {
+        val route = WorkshopRouting.restore("SETTINGS", null)
+        assertEquals(WorkshopPage.SETTINGS, route.page)
+        assertEquals(WorkshopRoute(), WorkshopRouting.back(route))
+    }
+    @Test fun settingsRouteDropsStaleContentIdentity() {
+        assertEquals(WorkshopRoute(WorkshopPage.SETTINGS), WorkshopRouting.normalize(
+            WorkshopRoute(WorkshopPage.SETTINGS, "stale", "stale"), document))
+    }
+
 }

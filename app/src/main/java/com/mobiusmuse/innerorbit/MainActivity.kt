@@ -2,6 +2,8 @@ package com.mobiusmuse.innerorbit
 
 import android.app.Activity
 import android.app.NotificationManager
+import android.content.ActivityNotFoundException
+import android.net.Uri
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -45,6 +47,10 @@ class MainActivity : Activity() {
             stopService(Intent(this, OverlayService::class.java))
             screen.message(getString(R.string.disabled_feedback))
             refreshStatus()
+        }, onFixOverlay = {
+            openPermissionSettings(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        }, onFixNotifications = {
+            openPermissionSettings(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
         })
         permissions = PermissionCoordinator(this, ::enableIsland) { screen.message(it) }
         permissions.restore(savedInstanceState)
@@ -134,9 +140,20 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun openPermissionSettings(intent: Intent) {
+        try { startActivity(intent)
+        } catch (_: ActivityNotFoundException) { openAppDetails()
+        } catch (_: SecurityException) { openAppDetails() }
+    }
+    private fun openAppDetails() {
+        try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        } catch (_: RuntimeException) { screen.message("System settings unavailable. Open Android Settings → Apps → Inner Orbit.") }
+    }
+
     private fun refreshStatus() {
         val overlayAllowed = Settings.canDrawOverlays(this)
         val notificationsVisible = getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+        screen.permissions(overlayAllowed, notificationsVisible)
         val summary = getString(
             R.string.permission_status,
             getString(when (OverlayRuntime.phase) {

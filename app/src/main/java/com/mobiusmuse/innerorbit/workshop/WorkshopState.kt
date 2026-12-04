@@ -6,7 +6,7 @@ import com.mobiusmuse.innerorbit.content.ContentNavigation
 import com.mobiusmuse.innerorbit.content.ContentSnapshot
 import com.mobiusmuse.innerorbit.settings.ContentSettings
 
-internal enum class WorkshopPage { HOME, COLLECTION, FAVOURITES, EDITOR, COLLECTION_FORM }
+internal enum class WorkshopPage { HOME, COLLECTION, FAVOURITES, EDITOR, COLLECTION_FORM, SETTINGS }
 internal data class WorkshopRoute(val page: WorkshopPage = WorkshopPage.HOME, val collectionId: String? = null,
     val affirmationId: String? = null, val returnToFavourites: Boolean = false)
 internal data class EditorDraft(val text: String = "", val shortText: String = "", val personalNote: String = "",
@@ -37,7 +37,7 @@ internal object WorkshopRouting {
         route.page == WorkshopPage.COLLECTION && document.collections.none { it.id == route.collectionId } -> WorkshopRoute()
         route.page == WorkshopPage.EDITOR && route.affirmationId != null && document.affirmations.none { it.id == route.affirmationId } -> WorkshopRoute()
         route.page == WorkshopPage.COLLECTION_FORM && route.collectionId != null && document.collections.none { it.id == route.collectionId } -> WorkshopRoute()
-        route.page == WorkshopPage.HOME || route.page == WorkshopPage.FAVOURITES -> route.copy(collectionId = null, affirmationId = null)
+        route.page in listOf(WorkshopPage.HOME, WorkshopPage.FAVOURITES, WorkshopPage.SETTINGS) -> route.copy(collectionId = null, affirmationId = null)
         else -> route
     }
     fun back(route: WorkshopRoute) = when {
