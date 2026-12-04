@@ -102,7 +102,9 @@ class WorkshopVisualTest {
         WorkshopBrand.dialog(dialog)
         val confirm = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
         assertTrue(confirm.minimumHeight >= 48); assertNotNull(confirm.background)
-        confirm.performClick(); assertTrue(confirmed)
+        confirm.performClick()
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertTrue(confirmed)
         dialog.dismiss()
     }
     @Test fun exportBrandedWorkshopHomeSettingsEditor() {
