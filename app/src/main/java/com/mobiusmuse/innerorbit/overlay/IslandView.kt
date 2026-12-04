@@ -266,6 +266,7 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
         super.onDetachedFromWindow()
     }
 
+    private val controlMeasurePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = context.getColor(R.color.deep_muse_blue)
     }
@@ -328,7 +329,7 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
         controls().forEach { button ->
             val requested = IslandSizing.fontPixels(density, resources.displayMetrics.scaledDensity, appearance.fontScale,
                 if (button === previousButton || button === nextButton) 20f else 14f)
-            val measured = button.paint.apply { textSize = requested }.measureText(button.text.toString())
+            val measured = controlMeasurePaint.apply { textSize = requested; typeface = button.typeface }.measureText(button.text.toString())
             button.setTextSize(TypedValue.COMPLEX_UNIT_PX, IslandSizing.fittedFont(requested, measured,
                 (button.width - button.paddingLeft - button.paddingRight).toFloat(), button.height.toFloat(), density))
         }

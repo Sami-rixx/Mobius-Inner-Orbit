@@ -26,7 +26,7 @@ internal class BehaviourControls(activity: Activity, parent: LinearLayout, priva
         }
         rotation = RotationControls(activity, parent, store)
         parent.addView(reset)
-        parent.addView(TextView(activity).apply { text = "Reset works while enabled, hidden or disabled. It preserves your appearance and content. Automatic rotation is opt-in; Manual mode keeps the current thought." })
+        parent.addView(TextView(activity).apply { text = "Reset works while enabled, hidden or disabled. It preserves your appearance and content. Automatic rotation is opt-in; Manual mode keeps the current thought. An explicitly enabled island may restore after system kill/reboot; Disable prevents recovery. Android/OEM restrictions apply." })
     }
     fun render(state: WorkshopState) {
         rendering = true

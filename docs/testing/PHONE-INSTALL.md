@@ -9,7 +9,7 @@ API 26+ compatibility is a build floor, not a claim of testing other devices.
    <https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions>.
 2. Select **Android Debug APK** and the successful run for the intended source
    commit/branch. M0 scaffold runs validate delivery only. Use the latest successful
-   M6 final verification run linked in M6-CI-EVIDENCE.md for Workshop and M1–M4 regressions.
+   M7 final verification run linked in M7-CI-EVIDENCE.md for Workshop and M1–M4 regressions.
 3. Under **Artifacts**, download **mobius-inner-orbit-debug-apk**. If mobile GitHub
    hides this section, enable Chrome's **Desktop site**.
 4. Extract the ZIP with the phone's file manager. It contains `app-debug.apk`,
@@ -73,8 +73,8 @@ snap, persistence across app restarts, rotation without drift and adjacent-key
 pass-through. M3 and M4 were also accepted by founder report, including M4 seeded
 content/restart/Airplane Mode and stable-key in-place update. M5 Workshop/editor/live updates are now accepted. However, founder reported the
 M4→M5 installer looped and needed a clean install; update/data retention is NOT
-accepted. Root cause remains unknown despite sequential versions/stable pin.
-Use M6-device-checklist.md. Install final M6(code19) OVER M5(code16) without
+accepted. Founder later identified Play Protect interception; see the specific workaround below.
+Use M7-device-checklist.md. M6 is accepted. Install final M7(code22) OVER M6(code19) without
 uninstall/data-clear; content/grants/position should be retained. If it loops,
 record installer error/log/firmware/source/time before attempting any workaround.
 CI metrics describe the runner, not phone memory, CPU or battery.

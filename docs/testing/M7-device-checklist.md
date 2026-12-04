@@ -32,3 +32,37 @@ and immediate re-enable instruction. M7 only, no M8 visual refinement/M9 beta wo
       Rapid toggles/rotations/input must not spawn duplicate timers or late callbacks.
 - [ ] Record idle CPU/memory/battery over a repeatable interval; green JVM tests do
       not establish near-zero device CPU or OEM scheduling accuracy.
+
+## Sticky/boot recovery and cleanup (c)
+- [ ] After upgrading M6, explicitly Enable once: legacy M6 did not persist enabled
+      intent. Disable must save OFF, stop timer/window and prevent reboot restoration.
+- [ ] Enable and change content/settings/position. Verify non-force-stop process
+      death/system kill (record method and old/new PID). Android may recreate via
+      START_STICKY; restored island must be single, collapsed, correctly styled and
+      positioned, with a fresh interval. No immediate catch-up/burst of rotations.
+- [ ] Reboot while enabled with overlay grant: after normal unlocked boot, recovery
+      attempts Android's BOOT_COMPLETED foreground-start exemption on RS4/Android13.
+      Verify saved thought/position/filter/style. M7 does not guarantee OEM survival.
+- [ ] Reboot while explicitly disabled: no island/service restoration. Force stop
+      via Android settings: no promised restart/boot bypass; open app and Enable.
+- [ ] Revoke overlay grant while enabled; service stops safely. Reboot must not
+      attach without permission. Workshop shows guidance; restore permission and
+      explicitly Enable. Notification denial must still allow FGS where Android permits.
+- [ ] Under OEM/background-restricted settings, blocked recovery does not crash or
+      loop. Workshop explains explicit Enable/battery restrictions. On API35+ this
+      prototype conservatively defers boot startup pending modern FGS-type review.
+- [ ] Repeated Enable/Disable, notification Disable, screen off/on, rotation, activity
+      recreation and settings edits: one overlay, one timer, no stale callbacks or
+      duplicate receiver registration. Disable and service teardown cancel jobs and
+      unregister dynamic screen/power/permission observers. App-scoped settled
+      position and explicit intent saves finish independently of Activity destruction.
+- [ ] Expanded navigation controls stay readable/functional at min/default/max
+      size/font; no changed window footprint, frame-redraw loop or invisible hit padding.
+      Preserve drag/slop/swipe/Workshop entry, adjacent-key pass-through and all M1–M6
+      content/settings/permission/reset regressions, including offline/restart CRUD.
+
+Record run/source/APK SHA, firmware, navigation/font/display scale, interval and
+actual event timestamps. Coroutine delays are not exact alarms: Android may deliver
+late under load/suspension. An atomic save already in flight at a pause edge cannot
+be rolled back; report any visible thought change during a paused state. CPU/battery,
+actual WindowManager, boot delivery and installer are physical gates, not JVM claims.

@@ -92,7 +92,7 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
     fun render(state: WorkshopState) {
         back.visibility = if (state.route.page == WorkshopPage.HOME) View.GONE else View.VISIBLE
         back.isEnabled = !state.busy
-        feedback.text = state.error ?: if (state.busy) "Saving…" else ""
+        feedback.text = state.error ?: if (state.busy) "Saving…" else state.settings.recoveryReason?.guidance ?: ""
         if (state.route.page == WorkshopPage.SETTINGS && lastRoute == state.route && appearanceControls != null) {
             appearanceControls?.render(state.settings.appearance); behaviourControls?.render(state); return
         }

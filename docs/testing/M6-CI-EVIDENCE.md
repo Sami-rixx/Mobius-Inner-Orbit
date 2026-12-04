@@ -1,5 +1,11 @@
 # M6 settings — CI and delivery evidence
 
+**Subsequent founder result:** M6 is accepted; Settings UI and opacity/size/font/
+haptics/reset work correctly. Founder identified Play Protect as the installer-loop
+cause and confirmed the temporary scan-toggle workaround. See PHONE-INSTALL.md
+for the trusted-build caution and immediate re-enable instruction. Historical CI
+and pre-acceptance limitations below are retained as build-time evidence.
+
 M5 functionality founder-accepted; M4→M5 installer loop/clean install recorded, not
 accepted as in-place-update proof. M6 physical checks remain pending. No M7 runtime.
 

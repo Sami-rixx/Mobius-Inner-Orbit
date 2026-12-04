@@ -98,4 +98,13 @@ class RotationTimerTest {
         assertEquals(50_000L, timer.remainingMillis); assertFalse(timer.waiting); timer.close()
     }
 
+    @Test fun processRecreationStartsFreshIntervalWithoutCatchup() = runTest {
+        var calls = 0; val old = RotationTimer(backgroundScope, { testScheduler.currentTime }, { calls++ })
+        old.update(plan); runCurrent(); advanceTimeBy(50_000); old.close()
+        advanceTimeBy(3_000_000)
+        val restored = RotationTimer(backgroundScope, { testScheduler.currentTime }, { calls++ })
+        restored.update(plan); runCurrent(); advanceTimeBy(59_999); runCurrent(); assertEquals(0, calls)
+        advanceTimeBy(1); runCurrent(); assertEquals(1, calls); restored.close()
+    }
+
 }

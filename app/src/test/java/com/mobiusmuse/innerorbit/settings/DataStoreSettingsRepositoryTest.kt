@@ -126,4 +126,23 @@ class DataStoreSettingsRepositoryTest {
         assertFalse(reopened.settings.first().behaviour.automaticRotationEnabled)
     }
 
+    @Test fun enabledIntentSurvivesReopenAndInitializationUntilExplicitDisable() = runBlocking {
+        val repo = repository(); repo.setIslandEnabled(true)
+        scopes.last().coroutineContext[Job]?.cancelAndJoin()
+        val reopened = repository(); reopened.initialize(); assertTrue(reopened.settings.first().islandEnabled)
+        reopened.setIslandEnabled(false); reopened.initialize(); assertFalse(reopened.settings.first().islandEnabled)
+    }
+    @Test fun recoveryGuidancePersistsAndClearsWithoutChangingEnabledIntent() = runBlocking {
+        val repo = repository(); repo.setIslandEnabled(true)
+        repo.setRecoveryReason(com.mobiusmuse.innerorbit.lifecycle.RecoveryReason.BACKGROUND_START_BLOCKED)
+        scopes.last().coroutineContext[Job]?.cancelAndJoin()
+        val reopened = repository(); assertEquals(com.mobiusmuse.innerorbit.lifecycle.RecoveryReason.BACKGROUND_START_BLOCKED, reopened.settings.first().recoveryReason)
+        reopened.setRecoveryReason(null); assertNull(reopened.settings.first().recoveryReason); assertTrue(reopened.settings.first().islandEnabled)
+    }
+    @Test fun legacyM6OrMalformedIntentCannotAccidentallyBootEnable() {
+        assertFalse(DataStoreSettingsRepository.decode(mutablePreferencesOf()).islandEnabled)
+        val bad = mutablePreferencesOf(stringPreferencesKey("islandEnabled") to "true", stringPreferencesKey("recoveryReason") to "unknown")
+        assertFalse(DataStoreSettingsRepository.decode(bad).islandEnabled); assertNull(DataStoreSettingsRepository.decode(bad).recoveryReason)
+    }
+
 }

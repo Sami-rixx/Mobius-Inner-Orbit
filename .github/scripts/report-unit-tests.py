@@ -11,6 +11,7 @@ expected_suites = {
     "IslandPresentationTest", "IslandTransitionGeometryTest", "IslandSurfaceGeometryTest",
     "ContentIntegrityTest", "AtomicContentFileTest", "SeedMergerTest", "DataStoreSettingsRepositoryTest",
     "ContentNavigationTest", "JsonAffirmationRepositoryTest",
+    "RecoveryPolicyTest", "RotationRepositoryTest",
     "RotationSelectorTest", "RotationTimerTest", "RotationEnvironmentTest",
     "IslandAppearanceTest", "IslandSizingTest", "IslandBehaviourTest",
     "ContentCrudTest", "WorkshopRoutingTest", "WorkshopStoreTest", "IslandActionRoutingTest",
@@ -25,7 +26,7 @@ for report in reports:
     for key in totals:
         totals[key] += int(root.get(key, "0"))
     shutil.copy2(report, output / report.name)
-assert totals["tests"] >= 293, f"Missing expected focused tests: {totals}"
+assert totals["tests"] >= 310, f"Missing expected focused tests: {totals}"
 assert totals["failures"] == totals["errors"] == totals["skipped"] == 0, totals
 summary = "; ".join(f"{key}={value}" for key, value in totals.items())
 Path("build/distribution/unit-tests.txt").write_text(summary + "\n", encoding="utf-8")

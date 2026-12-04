@@ -15,6 +15,8 @@ import org.junit.rules.TemporaryFolder
 internal open class MemorySettings : SettingsRepository {
     override val settings = MutableStateFlow(ContentSettings())
     override suspend fun initialize() = Unit
+    override suspend fun setIslandEnabled(enabled: Boolean) { settings.value = settings.value.copy(islandEnabled = enabled) }
+    override suspend fun setRecoveryReason(reason: com.mobiusmuse.innerorbit.lifecycle.RecoveryReason?) { settings.value = settings.value.copy(recoveryReason = reason) }
     override suspend fun setRotationMode(mode: com.mobiusmuse.innerorbit.rotation.RotationMode) {
         settings.value = settings.value.copy(rotation = settings.value.rotation.copy(mode = mode))
     }

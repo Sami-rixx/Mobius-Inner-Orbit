@@ -44,7 +44,7 @@ class MainActivity : Activity() {
                     it.getString("draft.attribution") ?: "", it.getString("draft.collection") ?: "")
             }, initialCollectionName = savedInstanceState?.getString("workshop.collectionName"))
         screen = WorkshopScreen(this, store, onEnable = { permissions.requestEnable() }, onDisable = {
-            stopService(Intent(this, OverlayService::class.java))
+            (application as OrbitApplication).overlays.disable()
             screen.message(getString(R.string.disabled_feedback))
             refreshStatus()
         }, onFixOverlay = {
@@ -81,6 +81,7 @@ class MainActivity : Activity() {
         super.onResume()
         OverlayRuntime.collapseForNavigation?.invoke()
         if (!Settings.canDrawOverlays(this) && OverlayRuntime.phase != OverlayRuntime.Phase.OFF) {
+            (application as OrbitApplication).overlays.reportFailure(com.mobiusmuse.innerorbit.lifecycle.RecoveryReason.PERMISSION_REQUIRED)
             stopService(Intent(this, OverlayService::class.java))
         }
         refreshStatus()
@@ -131,13 +132,7 @@ class MainActivity : Activity() {
         }
         if (OverlayRuntime.phase != OverlayRuntime.Phase.OFF) return
         OverlayRuntime.publish(OverlayRuntime.Phase.STARTING)
-        try {
-            startForegroundService(Intent(this, OverlayService::class.java))
-        } catch (_: SecurityException) {
-            OverlayRuntime.publish(OverlayRuntime.Phase.OFF, getString(R.string.start_failed))
-        } catch (_: IllegalStateException) {
-            OverlayRuntime.publish(OverlayRuntime.Phase.OFF, getString(R.string.start_failed))
-        }
+        (application as OrbitApplication).overlays.enable()
     }
 
     private fun openPermissionSettings(intent: Intent) {

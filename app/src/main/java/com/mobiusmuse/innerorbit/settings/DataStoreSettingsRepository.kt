@@ -23,6 +23,10 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
             values[FAVOURITES] = current.favouritesOnly
         }
     }
+    override suspend fun setIslandEnabled(enabled: Boolean) { store.edit { it[ENABLED] = enabled } }
+    override suspend fun setRecoveryReason(reason: com.mobiusmuse.innerorbit.lifecycle.RecoveryReason?) {
+        store.edit { if (reason == null) it.remove(RECOVERY) else it[RECOVERY] = reason.name }
+    }
     override suspend fun setRotationMode(mode: RotationMode) {
         store.edit { it[MODE] = mode.name; it[behaviourKey(BehaviourSetting.AUTOMATIC_ROTATION)] = mode != RotationMode.MANUAL }
     }
@@ -49,6 +53,8 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
     override suspend fun setFavouritesOnly(enabled: Boolean) { store.edit { it[FAVOURITES] = enabled } }
 
     companion object {
+        private val ENABLED = booleanPreferencesKey("islandEnabled")
+        private val RECOVERY = stringPreferencesKey("recoveryReason")
         private val MODE = stringPreferencesKey("rotationMode")
         private val INTERVAL = intPreferencesKey("rotationIntervalMinutes")
         private val RESET = longPreferencesKey("positionResetRevision")
@@ -79,7 +85,10 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
                 try { (values[RESET] ?: 0L).coerceAtLeast(0) } catch (_: ClassCastException) { 0L },
                 RotationSettings(RotationSettings.decodeMode(try { values[MODE] } catch (_: ClassCastException) { null },
                     behaviourValue(values, BehaviourSetting.AUTOMATIC_ROTATION)),
-                    RotationSettings.interval(try { values[INTERVAL] ?: 25 } catch (_: ClassCastException) { 25 })))
+                    RotationSettings.interval(try { values[INTERVAL] ?: 25 } catch (_: ClassCastException) { 25 })),
+                try { values[ENABLED] ?: false } catch (_: ClassCastException) { false },
+                try { values[RECOVERY]?.let { name -> com.mobiusmuse.innerorbit.lifecycle.RecoveryReason.entries.find { it.name == name } } }
+                    catch (_: ClassCastException) { null })
         }
     }
 }

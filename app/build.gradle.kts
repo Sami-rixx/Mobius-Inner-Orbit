@@ -16,8 +16,8 @@ android {
         applicationId = "com.mobiusmuse.innerorbit"
         minSdk = 26
         targetSdk = 33
-        versionCode = 21
-        versionName = "0.7.0-m7-pauses"
+        versionCode = 22
+        versionName = "0.7.0-m7"
     }
 
     signingConfigs {

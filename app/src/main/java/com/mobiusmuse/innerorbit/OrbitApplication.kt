@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 
 class OrbitApplication : Application() {
     internal val content by lazy { ContentGraph(this) }
+    internal val overlays by lazy { com.mobiusmuse.innerorbit.lifecycle.OverlayCommands(this, content.settings) }
     private val contentScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     override fun onCreate() {
         super.onCreate()

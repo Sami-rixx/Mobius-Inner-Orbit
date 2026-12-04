@@ -10,6 +10,8 @@ import android.os.Build
 import android.os.SystemClock
 import android.os.PowerManager
 import com.mobiusmuse.innerorbit.rotation.RotationEnvironment
+import com.mobiusmuse.innerorbit.lifecycle.RecoveryReason
+import com.mobiusmuse.innerorbit.lifecycle.RecoveryPolicy
 import com.mobiusmuse.innerorbit.rotation.RotationTimer
 import com.mobiusmuse.innerorbit.rotation.RotationSelector
 import android.content.res.Configuration
@@ -109,7 +111,9 @@ class OverlayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_DISABLE) {
-            disable()
+            // Persist Disable before teardown so sticky/boot cannot intentionally resurrect it.
+            environment = environment.copy(serviceReady = false); refreshRotation()
+            (application as OrbitApplication).overlays.disable()
             return START_NOT_STICKY
         }
         try {
@@ -131,15 +135,20 @@ class OverlayService : Service() {
         } catch (error: IllegalStateException) {
             fail(getString(R.string.overlay_failed), error)
         }
-        return START_NOT_STICKY
+        return START_STICKY // A null restart intent is gated by durable intent inside attachIsland.
     }
 
     private suspend fun attachIsland() {
         try {
             val graph = (application as OrbitApplication).content
             graph.settings.initialize()
-            graph.affirmations.initialize()
             val settings = graph.settings.settings.first()
+            if (!RecoveryPolicy.shouldRestore(settings.islandEnabled, Settings.canDrawOverlays(this))) {
+                if (settings.islandEnabled) (application as OrbitApplication).overlays.reportFailure(RecoveryReason.PERMISSION_REQUIRED)
+                disable(if (settings.islandEnabled) getString(R.string.overlay_permission_missing) else null)
+                return
+            }
+            graph.affirmations.initialize()
             latestSettings = settings
             rotation = RotationTimer(serviceScope, SystemClock::elapsedRealtime, rotate = {
                 val power = getSystemService(PowerManager::class.java)
@@ -188,12 +197,16 @@ class OverlayService : Service() {
             )
             controller?.show()
             controller?.updateBehaviour(settings.behaviour)
+            currentCoroutineContext().ensureActive()
+            if (controller == null) return
+            graph.settings.setRecoveryReason(null)
             environment = environment.copy(serviceReady = true)
             OverlayRuntime.publish(OverlayRuntime.Phase.ON)
             Log.i(TAG, "Repository content attached; foreground service active")
             combine(observeContent(graph.affirmations, graph.settings), graph.settings.settings) { selectedContent, preferences ->
                 IslandContent.from(this, selectedContent) to preferences
             }.collect { (content, preferences) ->
+                if (!preferences.islandEnabled) { disable(); return@collect }
                 latestSettings = preferences
                 val document = graph.affirmations.snapshot.value
                 rotationPlan = RotationTimer.Plan(preferences.rotation,
@@ -230,6 +243,8 @@ class OverlayService : Service() {
 
     private fun fail(message: String, error: Exception? = null) {
         Log.w(TAG, message, error)
+        (application as OrbitApplication).overlays.reportFailure(
+            if (!Settings.canDrawOverlays(this)) RecoveryReason.PERMISSION_REQUIRED else RecoveryReason.SERVICE_ERROR)
         disable(message)
     }
 
@@ -277,6 +292,7 @@ class OverlayService : Service() {
     }
 
     companion object {
+        const val ACTION_ENABLE = "com.mobiusmuse.innerorbit.ENABLE"
         const val ACTION_DISABLE = "com.mobiusmuse.innerorbit.DISABLE"
         const val TAG = "InnerOrbit"
     }

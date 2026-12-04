@@ -15,10 +15,30 @@ and adjacent keyboard-key pass-through. These are not agent-run device tests.
 M4 is also accepted by founder report: stable-key in-place update, seeded pill/full
 text, persistence across restart/Airplane Mode, and intact M1–M3. **M5 Workshop,
 editor and live updates are founder-accepted.** M4→M5 installer looped and required
-a clean install: update/data retention was NOT accepted; root cause is unverified.
-**M6 settings are implemented for physical verification, not yet accepted.** M7+
-remains absent: no rotation execution/timers, new lifecycle hardening, import/export
-or chakra themes.
+a clean install: that was not update/data-retention proof. Founder subsequently
+identified Google Play Protect silently intercepting installation; the trusted-debug
+workaround and immediate protection re-enable guidance are in PHONE-INSTALL.md.
+**M6 Settings and controls are founder-accepted. M7 rotation/recovery is implemented
+for physical verification, not yet accepted.** M8/M9 remain out of scope.
+
+## M7 Rotation and recovery
+
+- Manual/Sequential/Shuffle with default25-minute interval (bounded1–1440 minutes).
+  M6 automatic switch ON migrates to Sequential; fresh/off defaults Manual.
+- Expanded Previous/Next reset a full interval; shuffle excludes immediate repeats
+  and respects active collection/favourites. Empty/single pools have no rotation job.
+- One cancellable coroutine delay, no polling/alarm/wake lock. Remaining time pauses
+  screen-off, expanded/transitions, pressed/dragging, hidden landscape and (when
+  Battery Conscious Mode is ON) Battery Saver. Resume without catchup bursts.
+- START_STICKY restores persisted enabled intent/content/style/position, collapsed,
+  fresh timer. Explicit Disable prevents restoration. Legacy M6 requires Enable once.
+- Boot receiver attempts permitted Android13 foreground recovery only when previously
+  enabled/granted and not background-restricted; blocked/deferred recovery shows
+  Workshop guidance. API35+ boot defers pending modern FGS policy review. No OEM or
+  force-stop survival promise. Adds only RECEIVE_BOOT_COMPLETED, no network permission.
+- M7 code22/name0.7.0-m7, above M6 code19; stable certificate pin retained. Install
+  OVER M6, don't clear data. [M7 checklist](docs/testing/M7-device-checklist.md),
+  [decision](docs/decisions/0008-M7-rotation-lifecycle.md).
 
 ## M6 Settings
 
@@ -28,8 +48,8 @@ DataStore observes and applies background opacity20–100%, size85–125%, font8
 haptics and hide-in-landscape live. Size/font are bounded and windows safe-clamped.
 Reset position works enabled/hidden/disabled, invalidates stale saved positions and
 preserves content/appearance. Quiet defaults retain baseline. Battery Conscious Mode
-and automatic rotation are labelled saved preferences only; **no M7 timer runs**.
-No new runtime dependency/permission. See [M6 decision](docs/decisions/0007-M6-settings.md)
+and automatic rotation, stored-only in M6, are activated by M7 as described above.
+M6 itself added no runtime dependency/permission. See [M6 decision](docs/decisions/0007-M6-settings.md)
 and [M6 physical checklist](docs/testing/M6-device-checklist.md).
 
 Final M6 versionCode19 / versionName0.6.0-m6, above accepted clean-installed M5 code16.
@@ -55,7 +75,7 @@ Install OVER M5 without uninstall/data-clear; report any loop rather than assume
   Domain model fields remain unchanged. Do not install old M4 over schema-2 data.
 - Focused JVM tests cover routing/drafts, CRUD/migration/failure/restart and the
   observable selection path used by the service. M5 UI/live-update acceptance is
-  founder-reported; M6 physical verification remains pending.
+  founder-reported; M6 controls are also founder-accepted; M7 physical verification remains pending.
   [M5 checklist](docs/testing/M5-device-checklist.md),
   [decision](docs/decisions/0006-M5-workshop.md).
 
@@ -90,7 +110,7 @@ nominal 280 × 156 dp, safe-area constrained. Actual window dimensions animate o
 remain independent of content. Outside touches, screen off, reopening the shell,
 configuration changes and delivered system-navigation broadcasts collapse the card.
 No foreground-app inspection; switches without those signals cannot universally
-be detected. No auto-start/force-stop survival promise (START_NOT_STICKY).
+be detected. M7 adds best-effort sticky/boot recovery, never a force-stop/OEM survival promise.
 
 ## Build and delivery
 
@@ -116,6 +136,7 @@ put them in Git. Equivalent command: `./gradlew --no-daemon :app:testDebugUnitTe
 
 Runtime dependencies: DataStore 1.1.7/coroutines-android 1.10.2 (already present).
 JSON uses Android's platform org.json; org.json:json:20240303 and JUnit are test-only.
+coroutines-test1.10.2 is JVM-test-only for M7 virtual-time tests, not packaged.
 No Room, Compose, networking, analytics, accessibility or screen capture.
 
 ## Evidence and guides
@@ -126,9 +147,11 @@ action-routing suites: final M5 run passed 221 tests across 18 suites (CI gate
 evidence. Final M6 passed259 JVM tests across21 suites plus10 Python signing/version
 policy tests; exact source/APK are in M6 CI evidence.
 They do not test actual WindowManager/native Views/permission UI/installer/OEM policy.
-Do not equate a green build with M6 physical-device or in-place-update acceptance.
+Do not equate a green build with M7 physical-device/recovery/performance acceptance.
 
 - [Phone installation and logs](docs/testing/PHONE-INSTALL.md)
+- [M7 device checklist](docs/testing/M7-device-checklist.md)
+- [M7 CI evidence](docs/testing/M7-CI-EVIDENCE.md)
 - [M6 device checklist](docs/testing/M6-device-checklist.md)
 - [M6 CI evidence](docs/testing/M6-CI-EVIDENCE.md)
 - [M5 device checklist](docs/testing/M5-device-checklist.md)

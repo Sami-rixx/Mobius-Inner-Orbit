@@ -8,6 +8,7 @@ expected = {
     "android.permission.SYSTEM_ALERT_WINDOW",
     "android.permission.FOREGROUND_SERVICE",
     "android.permission.POST_NOTIFICATIONS",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
 }
 assert actual == expected, f"Unexpected packaged permissions: {actual ^ expected}"
-print("::notice title=APK permissions::Exactly overlay, foreground-service and notification permissions; no INTERNET permission")
+print("::notice title=APK permissions::Exactly overlay, foreground-service, notification and boot permissions; no INTERNET permission")

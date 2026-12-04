@@ -18,6 +18,7 @@ internal class RotationControls(activity: Activity, parent: LinearLayout, privat
         parent.addView(TextView(activity).apply { text = "Rotation"; textSize = 20f })
         mode.adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item, listOf("Manual", "Sequential", "Shuffle"))
         mode.contentDescription = "Rotation mode"
+        mode.setSelection(store.state.value.settings.rotation.mode.ordinal, false)
         mode.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
             override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
