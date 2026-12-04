@@ -37,7 +37,6 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
     private var appearance = IslandAppearance()
     fun setAppearance(value: IslandAppearance) {
         appearance = value.safe()
-        backgroundPaint.alpha = (appearance.opacity * 255).toInt()
         controls().forEach {
             it.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.argb(
                 (appearance.opacity * 255).toInt(), 7, 26, 77))
@@ -267,9 +266,7 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
     }
 
     private val controlMeasurePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.deep_muse_blue)
-    }
+    private val glass = GlassMaterial(resources.displayMetrics.density)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         textAlign = Paint.Align.CENTER
@@ -341,7 +338,7 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val radius = cornerRadius()
-        canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), radius, radius, backgroundPaint)
+        glass.draw(canvas, width, height, radius, appearance.opacity)
         textPaint.alpha = ((1 - reveal) * 255).toInt()
         val requested = textPaint.textSize
         textPaint.textSize = IslandSizing.fittedFont(requested, textPaint.measureText(thought),

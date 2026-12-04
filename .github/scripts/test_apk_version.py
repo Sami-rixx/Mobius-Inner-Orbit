@@ -8,19 +8,19 @@ spec.loader.exec_module(module)
 
 
 class ApkVersionTest(unittest.TestCase):
-    source = 'versionCode = 22\nversionName = "0.7.0-m7"'
-    badge = "package: name='com.mobiusmuse.innerorbit' versionCode='22' versionName='0.7.0-m7'"
+    source = 'versionCode = 25\nversionName = "0.8.0-m8"'
+    badge = "package: name='com.mobiusmuse.innerorbit' versionCode='25' versionName='0.8.0-m8'"
 
     def test_valid_sequential_version(self):
-        self.assertIn("versionCode=22", module.verify(self.badge, self.source))
+        self.assertIn("versionCode=25", module.verify(self.badge, self.source))
 
-    def test_m6_or_lower_refused(self):
+    def test_m7_or_lower_refused(self):
         with self.assertRaises(AssertionError):
-            module.verify(self.badge.replace("'22'", "'19'"), self.source.replace("22", "19"))
+            module.verify(self.badge.replace("'25'", "'22'"), self.source.replace("25", "22"))
 
     def test_packaged_source_mismatch_refused(self):
         with self.assertRaises(AssertionError):
-            module.verify(self.badge.replace("'22'", "'21'"), self.source)
+            module.verify(self.badge.replace("'25'", "'24'"), self.source)
 
     def test_wrong_package_refused(self):
         with self.assertRaises(AssertionError):
