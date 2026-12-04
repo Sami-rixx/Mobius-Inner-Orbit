@@ -85,6 +85,18 @@ jobs:
           } | tee build/distribution/build-evidence.txt
           echo "::notice title=Build toolchain::$(java -version 2>&1 | head -1); Gradle 8.9; AGP 8.7.2; Kotlin 2.1.20; SDK 35/33/26"
 
+      - name: Stage pinned Robolectric test SDKs (bounded dependency-only retry)
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon --console=plain :app:stageRobolectricSdks; then exit 0; fi
+            if [ "$attempt" -eq 3 ]; then
+              echo '::error title=Test SDK staging::Pinned test SDK resolution failed after three attempts; tests NOT bypassed'
+              exit 1
+            fi
+            sleep "$((attempt * 15))"
+          done
+
       - name: Run focused unit tests
         run: |
           if ./gradlew --no-daemon --console=plain :app:testDebugUnitTest > build/unit-test-run.log 2>&1; then

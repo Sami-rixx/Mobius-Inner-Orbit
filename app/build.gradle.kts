@@ -7,6 +7,18 @@ plugins {
 fun signingInput(name: String): String = providers.environmentVariable(name).orNull
     ?.takeIf { it.isNotBlank() } ?: error("Missing required development signing input: $name")
 
+// Test SDKs are a separate, non-runtime configuration. Stage via Gradle's persistent
+// artifact cache; Robolectric's per-worker Maven downloader otherwise hits HTTP429.
+val robolectricSdks by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    isTransitive = false
+}
+val stageRobolectricSdks by tasks.registering(Copy::class) {
+    from(robolectricSdks)
+    into(layout.buildDirectory.dir("robolectric-sdks"))
+}
+
 android {
     namespace = "com.mobiusmuse.innerorbit"
     compileSdk = 35
@@ -51,7 +63,9 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
-            it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+            it.dependsOn(stageRobolectricSdks)
+            it.systemProperty("robolectric.offline", "true")
+            it.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-sdks").get().asFile.absolutePath)
             it.systemProperty("innerorbit.visualsDir", rootProject.layout.buildDirectory.dir("distribution/visuals").get().asFile.absolutePath)
             it.outputs.dir(rootProject.layout.buildDirectory.dir("distribution/visuals"))
         }
@@ -64,6 +78,8 @@ android {
 
 // JVM-only gesture, geometry, runtime and DataStore checks, not device acceptance.
 dependencies {
+    add(robolectricSdks.name, "org.robolectric:android-all-instrumented:13-robolectric-9030017-i7")
+    add(robolectricSdks.name, "org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
     // M2 position persistence, per approved architecture; no content storage yet.
     implementation("androidx.datastore:datastore-preferences:1.1.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")

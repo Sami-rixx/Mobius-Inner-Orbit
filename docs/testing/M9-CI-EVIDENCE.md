@@ -57,3 +57,14 @@ and Android's packaged INTERNET permission is absent in BOTH APKs.
 Review references (upstream moving source, actual resolved versions in artifact):
 https://github.com/androidx/androidx/blob/androidx-main/datastore/datastore-core-okio/src/commonMain/kotlin/androidx/datastore/core/okio/OkioStorage.kt
 https://github.com/square/okio
+
+## Test dependency reproducibility
+
+Run47391084857 failed before product assertions on Maven HTTP429 for Robolectric's
+Android15 instrumented jar (compile-SDK resources); no failure was waived. API33
+and compile-resource API35 test jars are now pinned to13-robolectric-9030017-i7 and
+15-robolectric-12650502-i7 in an isolated Gradle configuration, copied to ignored
+app/build/robolectric-sdks and read by an offline Robolectric resolver. Gradle's
+existing action cache retains artifacts. CI permits at most three dependency-stage
+attempts with backoff, not test retries. These are test SDKs only, not runtime/APK
+or artifact dependencies. Normal product tests remain single-run/fail-closed.
