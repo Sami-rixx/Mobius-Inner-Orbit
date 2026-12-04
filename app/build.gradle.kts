@@ -9,14 +9,25 @@ fun signingInput(name: String): String = providers.environmentVariable(name).orN
 
 // Test SDKs are a separate, non-runtime configuration. Stage via Gradle's persistent
 // artifact cache; Robolectric's per-worker Maven downloader otherwise hits HTTP429.
-val robolectricSdks by configurations.creating {
+val robolectricSdk33 by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    isTransitive = false
+}
+val robolectricSdk35 by configurations.creating {
     isCanBeConsumed = false
     isCanBeResolved = true
     isTransitive = false
 }
 val stageRobolectricSdks by tasks.registering(Copy::class) {
-    from(robolectricSdks)
+    // Separate configurations: one module's version conflict resolution must NOT evict API33.
+    from(robolectricSdk33, robolectricSdk35)
     into(layout.buildDirectory.dir("robolectric-sdks"))
+    doLast {
+        listOf("13-robolectric-9030017-i7", "15-robolectric-12650502-i7").forEach { version ->
+            check(layout.buildDirectory.file("robolectric-sdks/android-all-instrumented-$version.jar").get().asFile.isFile)
+        }
+    }
 }
 
 android {
@@ -78,8 +89,8 @@ android {
 
 // JVM-only gesture, geometry, runtime and DataStore checks, not device acceptance.
 dependencies {
-    add(robolectricSdks.name, "org.robolectric:android-all-instrumented:13-robolectric-9030017-i7")
-    add(robolectricSdks.name, "org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
+    add(robolectricSdk33.name, "org.robolectric:android-all-instrumented:13-robolectric-9030017-i7")
+    add(robolectricSdk35.name, "org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
     // M2 position persistence, per approved architecture; no content storage yet.
     implementation("androidx.datastore:datastore-preferences:1.1.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
