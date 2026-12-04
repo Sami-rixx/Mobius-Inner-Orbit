@@ -30,6 +30,8 @@ internal class IslandWindowController(
     private val onSettled: (IslandPosition) -> Unit,
     private val onFailure: (RuntimeException) -> Unit,
     private val onPresentation: (IslandPresentation.State) -> Unit = {},
+    private val onInteractionChanged: (Boolean) -> Unit = {},
+    private val onHiddenChanged: (Boolean) -> Unit = {},
     private val onNavigate: (Int) -> Unit = {},
     private val onOpenWorkshop: () -> Unit = {},
     initialAppearance: IslandAppearance = IslandAppearance(),
@@ -103,6 +105,7 @@ internal class IslandWindowController(
         if (shouldHide) collapseImmediately()
         val layout = params ?: return
         hidden = shouldHide
+        onHiddenChanged(hidden)
         island.visibility = if (hidden) View.INVISIBLE else View.VISIBLE
         layout.flags = if (hidden) layout.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
             else layout.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
@@ -232,7 +235,7 @@ internal class IslandWindowController(
         applyVisibility()
     }
 
-    override fun onPress() { dragOrigin = currentPosition() }
+    override fun onPress() { onInteractionChanged(true); dragOrigin = currentPosition() }
 
     override fun onDrag(delta: IslandGesture.Delta) {
         val origin = dragOrigin ?: return
@@ -248,6 +251,7 @@ internal class IslandWindowController(
     }
 
     override fun onRelease() {
+        onInteractionChanged(false)
         val latest = pendingDrag ?: currentPosition() ?: return
         cancelFrame()
         preferredEdge = IslandGeometry.nearestEdge(safe, latest)
@@ -265,6 +269,7 @@ internal class IslandWindowController(
     }
 
     override fun onCancel() {
+        onInteractionChanged(false)
         cancelFrame()
         val origin = dragOrigin
         dragOrigin = null

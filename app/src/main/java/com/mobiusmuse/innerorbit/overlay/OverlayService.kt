@@ -8,6 +8,8 @@ import android.content.Context
 import android.content.IntentFilter
 import android.os.Build
 import android.os.SystemClock
+import android.os.PowerManager
+import com.mobiusmuse.innerorbit.rotation.RotationEnvironment
 import com.mobiusmuse.innerorbit.rotation.RotationTimer
 import com.mobiusmuse.innerorbit.rotation.RotationSelector
 import android.content.res.Configuration
@@ -37,6 +39,11 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 
 class OverlayService : Service() {
+    private var environment = RotationEnvironment()
+    private var rotationPlan: RotationTimer.Plan? = null
+    private fun refreshRotation() {
+        rotationPlan?.let { rotation?.update(it, environment.allows(latestSettings.behaviour.batteryConsciousMode)) }
+    }
     private var latestSettings = com.mobiusmuse.innerorbit.settings.ContentSettings()
     private var rotation: RotationTimer? = null
     private var manualNavigation: Job? = null
@@ -49,8 +56,17 @@ class OverlayService : Service() {
     private var navigationReceiverRegistered = false
     private val navigationReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == Intent.ACTION_SCREEN_OFF || intent?.action == Intent.ACTION_CLOSE_SYSTEM_DIALOGS) {
-                controller?.collapseImmediately()
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    environment = environment.copy(screenOn = false); refreshRotation()
+                    controller?.collapseImmediately()
+                }
+                Intent.ACTION_SCREEN_ON -> { environment = environment.copy(screenOn = true); refreshRotation() }
+                PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> {
+                    environment = environment.copy(powerSave = getSystemService(PowerManager::class.java).isPowerSaveMode)
+                    refreshRotation()
+                }
+                Intent.ACTION_CLOSE_SYSTEM_DIALOGS -> controller?.collapseImmediately()
             }
         }
     }
@@ -67,8 +83,12 @@ class OverlayService : Service() {
     override fun onCreate() {
         super.onCreate()
         OverlayRuntime.collapseForNavigation = { controller?.collapseImmediately() }
+        val power = getSystemService(PowerManager::class.java)
+        environment = environment.copy(screenOn = power.isInteractive, powerSave = power.isPowerSaveMode)
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
             addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
         }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(navigationReceiver, filter, RECEIVER_NOT_EXPORTED)
@@ -122,7 +142,11 @@ class OverlayService : Service() {
             val settings = graph.settings.settings.first()
             latestSettings = settings
             rotation = RotationTimer(serviceScope, SystemClock::elapsedRealtime, rotate = {
-                graph.affirmations.rotate(latestSettings, latestSettings.rotation.mode)
+                val power = getSystemService(PowerManager::class.java)
+                if (environment.allows(latestSettings.behaviour.batteryConsciousMode) && power.isInteractive &&
+                    !(latestSettings.behaviour.batteryConsciousMode && power.isPowerSaveMode) && Settings.canDrawOverlays(this)) {
+                    graph.affirmations.rotate(latestSettings, latestSettings.rotation.mode)
+                }
             }, onError = { Log.w(TAG, "Automatic rotation could not be saved; retrying at next interval", it) })
             val selected = graph.affirmations.current(settings)
             positionRevision = settings.positionResetRevision
@@ -145,7 +169,13 @@ class OverlayService : Service() {
                         } catch (error: Exception) { Log.w(TAG, "Manual navigation save failed", error) }
                     }
                 },
-                onPresentation = { OverlayRuntime.publishPresentation(it) },
+                onInteractionChanged = { environment = environment.copy(interacting = it); refreshRotation() },
+                onHiddenChanged = { environment = environment.copy(hidden = it); refreshRotation() },
+                onPresentation = {
+                    OverlayRuntime.publishPresentation(it)
+                    environment = environment.copy(presentationBlocked = it != IslandPresentation.State.COLLAPSED)
+                    refreshRotation()
+                },
                 onOpenWorkshop = {
                     try {
                         startActivity(Intent(this, MainActivity::class.java).addFlags(
@@ -158,6 +188,7 @@ class OverlayService : Service() {
             )
             controller?.show()
             controller?.updateBehaviour(settings.behaviour)
+            environment = environment.copy(serviceReady = true)
             OverlayRuntime.publish(OverlayRuntime.Phase.ON)
             Log.i(TAG, "Repository content attached; foreground service active")
             combine(observeContent(graph.affirmations, graph.settings), graph.settings.settings) { selectedContent, preferences ->
@@ -165,9 +196,10 @@ class OverlayService : Service() {
             }.collect { (content, preferences) ->
                 latestSettings = preferences
                 val document = graph.affirmations.snapshot.value
-                rotation?.update(RotationTimer.Plan(preferences.rotation,
+                rotationPlan = RotationTimer.Plan(preferences.rotation,
                     RotationSelector.candidates(document, preferences).map { it.id },
-                    com.mobiusmuse.innerorbit.content.ContentNavigation.select(document, preferences).collection?.id, preferences.favouritesOnly))
+                    com.mobiusmuse.innerorbit.content.ContentNavigation.select(document, preferences).collection?.id, preferences.favouritesOnly)
+                refreshRotation()
                 controller?.updateAppearance(preferences.appearance)
                 controller?.updateBehaviour(preferences.behaviour)
                 controller?.updateContent(content)
@@ -203,6 +235,8 @@ class OverlayService : Service() {
 
     private fun disable(error: String? = null) {
         OverlayRuntime.collapseForNavigation = null
+        environment = environment.copy(serviceReady = false)
+        rotationPlan = null
         rotation?.close(); rotation = null
         manualNavigation?.cancel(); manualNavigation = null
         attachment?.cancel()
@@ -220,6 +254,8 @@ class OverlayService : Service() {
             unregisterReceiver(navigationReceiver)
             navigationReceiverRegistered = false
         }
+        environment = environment.copy(serviceReady = false)
+        rotationPlan = null
         rotation?.close(); rotation = null
         serviceScope.cancel() // Does not cancel application-scoped position writes.
         attachment = null

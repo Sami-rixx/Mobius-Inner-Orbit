@@ -15,7 +15,7 @@ internal class BehaviourControls(activity: Activity, parent: LinearLayout, priva
     init {
         parent.addView(TextView(activity).apply { text = "Behaviour"; textSize = 20f })
         listOf(BehaviourSetting.HAPTICS to "Interaction haptics (respects Android system settings)",
-            BehaviourSetting.BATTERY_CONSCIOUS to "Battery Conscious Mode (preference only; tuning later)",
+            BehaviourSetting.BATTERY_CONSCIOUS to "Battery Conscious Mode (pause rotation in Battery Saver)",
             BehaviourSetting.HIDE_IN_LANDSCAPE to "Hide island in landscape",
             BehaviourSetting.AUTOMATIC_ROTATION to "Automatic rotation (Sequential / Shuffle below)").forEach { (setting, title) ->
             val toggle = Switch(activity).apply {

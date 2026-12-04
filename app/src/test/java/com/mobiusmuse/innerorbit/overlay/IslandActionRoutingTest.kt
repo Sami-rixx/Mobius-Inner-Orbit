@@ -20,4 +20,14 @@ class IslandActionRoutingTest {
         gesture.down(100f, 100f, 0); gesture.awaitLongPress(); gesture.move(150f, 100f)
         assertEquals(Action.DRAG, IslandActionRouting.resolve(gesture.up(150f, 100f, 900), false))
     }
+    @Test fun previousAndNextRouteOnlyFromCapturedControls() {
+        assertEquals(Action.PREVIOUS, IslandActionRouting.resolve(IslandGesture.Release.COLLAPSE_CONTROL, true, Control.PREVIOUS))
+        assertEquals(Action.NEXT, IslandActionRouting.resolve(IslandGesture.Release.COLLAPSE_CONTROL, true, Control.NEXT))
+        assertEquals(Action.NONE, IslandActionRouting.resolve(IslandGesture.Release.TAP, true, Control.NEXT))
+    }
+    @Test fun navigationControlDragAndSwipeKeepGesturePriority() {
+        assertEquals(Action.DRAG, IslandActionRouting.resolve(IslandGesture.Release.DRAG, true, Control.NEXT))
+        assertEquals(Action.COLLAPSE, IslandActionRouting.resolve(IslandGesture.Release.SWIPE_DOWN, true, Control.PREVIOUS))
+    }
+
 }
