@@ -14,7 +14,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      ANDROID_DEV_KEYSTORE_PATH: ${{ runner.temp }}/inner-orbit-development.jks
       ANDROID_DEV_STORE_PASSWORD: ${{ secrets.ANDROID_DEV_STORE_PASSWORD }}
       ANDROID_DEV_KEY_ALIAS: ${{ secrets.ANDROID_DEV_KEY_ALIAS }}
       ANDROID_DEV_KEY_PASSWORD: ${{ secrets.ANDROID_DEV_KEY_PASSWORD }}
@@ -32,9 +31,11 @@ jobs:
       - name: Restore required development signing identity
         shell: bash
         env:
+          ANDROID_DEV_KEYSTORE_PATH: ${{ runner.temp }}/inner-orbit-development.jks
           ANDROID_DEV_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEV_KEYSTORE_BASE64 }}
         run: |
           python3 .github/scripts/restore-development-keystore.py
+          echo "ANDROID_DEV_KEYSTORE_PATH=$ANDROID_DEV_KEYSTORE_PATH" >> "$GITHUB_ENV"
           keytool -exportcert -keystore "$ANDROID_DEV_KEYSTORE_PATH"             -storetype JKS -storepass:env ANDROID_DEV_STORE_PASSWORD             -alias "$ANDROID_DEV_KEY_ALIAS" -file "$RUNNER_TEMP/development-cert.der"
           python3 .github/scripts/verify-development-certificate.py --der "$RUNNER_TEMP/development-cert.der"
 
@@ -135,4 +136,4 @@ jobs:
       - name: Remove temporary signing material
         if: always()
         shell: bash
-        run: rm -f -- "$ANDROID_DEV_KEYSTORE_PATH" "$RUNNER_TEMP/development-cert.der"
+        run: rm -f -- "$RUNNER_TEMP/inner-orbit-development.jks" "$RUNNER_TEMP/development-cert.der"
