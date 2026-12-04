@@ -267,7 +267,8 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
 
     private val controlMeasurePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glass = GlassMaterial(resources.displayMetrics.density)
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+        typeface = IslandTypography.typeface(context)
         color = Color.WHITE
         textAlign = Paint.Align.CENTER
     }
@@ -281,6 +282,8 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
                 outline.setRoundRect(0, 0, view.width, view.height, cornerRadius())
             }
         }
+        affirmationText.typeface = IslandTypography.typeface(context)
+        affirmationText.includeFontPadding = false
         controls().forEach { it.minWidth = 0; it.minimumWidth = 0; it.setSingleLine(true) }
         val actions = LinearLayout(context).apply {
             addView(previousButton, LinearLayout.LayoutParams(dp(40), dp(48)))
@@ -341,8 +344,9 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
         glass.draw(canvas, width, height, radius, appearance.opacity)
         textPaint.alpha = ((1 - reveal) * 255).toInt()
         val requested = textPaint.textSize
-        textPaint.textSize = IslandSizing.fittedFont(requested, textPaint.measureText(thought),
+        val widthFit = IslandSizing.fittedFont(requested, textPaint.measureText(thought),
             (width - dp(24)).toFloat(), (height - dp(8)).toFloat(), density)
+        textPaint.textSize = IslandTypography.fit(textPaint, widthFit, (width - dp(24)).toFloat(), (height - dp(8)).toFloat(), density)
         val metrics = textPaint.fontMetrics
         canvas.drawText(thought, width / 2f, height / 2f - (metrics.ascent + metrics.descent) / 2, textPaint)
         textPaint.textSize = requested

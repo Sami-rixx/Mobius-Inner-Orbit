@@ -181,7 +181,10 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
                 label("Saving shows this thought on the island immediately (and clears the favourites-only filter).", 14f)
                 button("Save thought") {
                     val current = store.state.value.draft ?: return@button
-                    val paint = Paint().apply { textSize = 13 * activity.resources.displayMetrics.scaledDensity }
+                    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        typeface = com.mobiusmuse.innerorbit.overlay.IslandTypography.typeface(activity)
+                        textSize = 13 * activity.resources.displayMetrics.scaledDensity
+                    }
                     val available = min(dp(240), activity.resources.displayMetrics.widthPixels - dp(16)) - dp(24)
                     if (paint.measureText(current.shortText.trim()) > available) {
                         preview.error = "Shorten the preview to fit the tiny pill."; preview.requestFocus()

@@ -16,3 +16,17 @@ not agent-run tests. M8 only: no M9 beta readiness or later scope.
       This intentional contrast floor is not a claim of fully transparent text backing.
 - [ ] Leave idle: no animated sheen, shimmer, pulsing, blur or continuous redraw.
       Material should look identical without input; record device CPU/battery separately.
+
+## Typeface and contrast (b)
+- [ ] Source Serif4 SmText Regular is actually visible in the collapsed thought and
+      expanded affirmation, at default13sp preview. Collection/actions stay compact
+      sans. Judge x-height, punctuation, small counters, accented copy and descenders.
+- [ ] Test all seven seeds plus shortest/longest authored previews at min/default/max
+      font/size and Android font/display scaling; no ellipsis, clipping or text under
+      controls. Editor preview validation measures the same bundled typeface.
+- [ ] Review the artifact's12 native Robolectric renders over white/black/photo at
+     20/100% opacity as off-device references, NOT proof of RS4 contrast/legibility.
+      Repeat those combinations physically, including50% opacity, moving video,
+      detailed photos, bright outdoor light and low screen brightness.
+- [ ] Ensure opacity still visibly changes edges/material; protected text remains
+      opaque. Localized low-opacity reading substrate is expected, not a blur effect.

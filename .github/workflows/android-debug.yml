@@ -110,6 +110,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > build/distribution/apk-badging.txt
           cat build/distribution/apk-badging.txt >> build/distribution/build-evidence.txt
           python3 .github/scripts/check-apk-version.py
+          python3 .github/scripts/check-visual-assets.py
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$apk" > build/distribution/apk-permissions.txt
           python3 .github/scripts/check-apk-permissions.py
           cp "$apk" build/distribution/app-debug.apk
