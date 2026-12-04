@@ -101,8 +101,9 @@ No Room, Compose, networking, analytics, accessibility or screen capture.
 ## Evidence and guides
 
 M4 baseline: 172 JVM tests across 14 suites. M5 expands this with Workshop/CRUD/
-action-routing suites (CI gate >=220 tests, 18 required suites), plus five synthetic
-signing-policy tests. Exact final totals/source/APK are in M5 CI evidence.
+action-routing suites: final M5 run passed 221 tests across 18 suites (CI gate
+>=220), plus five synthetic signing-policy tests. Exact source/APK are in M5 CI
+evidence.
 They do not test actual WindowManager/native Views/permission UI/installer/OEM policy.
 Do not equate a green build with M5 physical-device acceptance.
 
