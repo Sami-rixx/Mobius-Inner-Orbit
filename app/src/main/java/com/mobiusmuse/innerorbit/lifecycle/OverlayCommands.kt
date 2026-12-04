@@ -15,8 +15,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** Application-owned serialized explicit commands outlive Activity/Service teardown. No restart loop. */
-internal class OverlayCommands(private val context: Context, private val settings: SettingsRepository) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+internal class OverlayCommands(private val context: Context, private val settings: SettingsRepository,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) {
     private val commands = Mutex()
     fun enable() { scope.launch { commands.withLock {
         try {

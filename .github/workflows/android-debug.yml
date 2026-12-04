@@ -105,6 +105,9 @@ jobs:
           fi
           python3 .github/scripts/report-unit-tests.py
 
+      - name: Record resolved offline runtime dependencies
+        run: ./gradlew --no-daemon --console=plain :app:dependencies --configuration debugRuntimeClasspath > build/distribution/runtime-dependencies.txt
+
       - name: Run lint (non-blocking prototype checks)
         continue-on-error: true
         run: ./gradlew --no-daemon --console=plain :app:lintDebug
@@ -133,6 +136,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$apk" > build/distribution/apk-permissions.txt
           python3 .github/scripts/check-apk-permissions.py
           cp "$apk" build/distribution/app-debug.apk
+          python3 .github/scripts/audit-privacy.py
           cd build/distribution
           sha256sum app-debug.apk | tee SHA256SUMS
           cat SHA256SUMS >> build-evidence.txt

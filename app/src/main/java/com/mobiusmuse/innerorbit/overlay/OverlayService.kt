@@ -165,6 +165,9 @@ class OverlayService : Service() {
                 fail(getString(R.string.overlay_permission_missing))
                 return
             }
+            // Re-read after suspending disk/position work: Disable may have committed meanwhile.
+            if (!graph.settings.settings.first().islandEnabled) { disable(); return }
+            currentCoroutineContext().ensureActive()
             controller = IslandWindowController(this, saved, IslandContent.from(this, selected),
                 initialAppearance = settings.appearance,
                 onSettled = { PositionPersistence.save(applicationContext, it, positionRevision) },

@@ -145,21 +145,23 @@ internal class JsonAffirmationRepository(
     }
 
     private fun load(): ContentSnapshot {
-        val primary = storage.primary()
-        if (primary != null) {
-            try { return ContentJson.decode(primary) }
-            catch (_: InvalidContent) { reportRecovery("Invalid primary content; checking backup") }
+        var damaged = false
+        try {
+            storage.primary()?.let { return ContentJson.decode(it) }
+        } catch (_: InvalidContent) {
+            damaged = true; reportRecovery("Invalid primary content; checking backup")
         }
-        val backup = storage.backup()
-        if (backup != null) {
-            try {
+        try {
+            storage.backup()?.let { backup ->
                 val recovered = ContentJson.decode(backup)
-                storage.restore(backup)
+                storage.restore(backup) // A real I/O failure must propagate, not trigger empty reseeding.
                 reportRecovery("Content recovered from last valid backup")
                 return recovered
-            } catch (_: InvalidContent) { reportRecovery("Invalid backup content") }
+            }
+        } catch (_: InvalidContent) {
+            damaged = true; reportRecovery("Invalid backup content")
         }
-        if (primary != null || backup != null) {
+        if (damaged) {
             storage.quarantine() // Preserve raw data; never silently overwrite corrupt files.
             reportRecovery("Invalid content quarantined; safe empty document recovered")
         }

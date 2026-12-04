@@ -16,8 +16,8 @@ android {
         applicationId = "com.mobiusmuse.innerorbit"
         minSdk = 26
         targetSdk = 33
-        versionCode = 26
-        versionName = "0.9.0-m9-workshop"
+        versionCode = 27
+        versionName = "0.9.0-m9-audit"
     }
 
     signingConfigs {

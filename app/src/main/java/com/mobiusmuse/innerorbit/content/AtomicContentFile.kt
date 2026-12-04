@@ -26,17 +26,33 @@ internal class AtomicContentFile(
 
     private fun read(source: File): ByteArray? {
         if (!source.exists()) return null
-        if (source.length() > 5 * 1024 * 1024) throw IOException("Content document exceeds size limit")
-        return source.readBytes()
+        // Bound the stream as well as metadata (a growing/foreign file must not allocate unbounded RAM).
+        if (source.length() > MAX_BYTES) throw InvalidContent("Content document exceeds size limit")
+        return source.inputStream().use { input ->
+            val output = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                if (output.size() + count > MAX_BYTES) throw InvalidContent("Content document exceeds size limit")
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        }
     }
 
     override fun commit(bytes: ByteArray) {
+        requireSize(bytes) // Reject before backup rotation or any disk change.
         // Only previously validated committed primary data is rotated into backup.
         primary()?.let { replace(backupFile, it) }
         replace(file, bytes)
     }
 
-    override fun restore(bytes: ByteArray) { replace(file, bytes) }
+    override fun restore(bytes: ByteArray) { requireSize(bytes); replace(file, bytes) }
+    private fun requireSize(bytes: ByteArray) {
+        if (bytes.size > MAX_BYTES) throw IOException("Content exceeds private storage limit; no data changed")
+    }
+    companion object { internal const val MAX_BYTES = 5 * 1024 * 1024 }
 
     private fun replace(target: File, bytes: ByteArray) {
         val parent = checkNotNull(target.parentFile)
