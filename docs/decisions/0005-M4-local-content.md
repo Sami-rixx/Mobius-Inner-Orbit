@@ -25,3 +25,23 @@ protects completed writes, not a promise against all power-loss/filesystem failu
 Android filesystem behavior remains a physical-device verification requirement.
 
 No user-facing editing, import/export or collection CRUD is implemented in M4.
+
+Stage (b): Seed one normal BUILT_IN collection, The Seven Chakras, and seven ordinary
+Affirmation rows with stable semantic IDs. Seed on Application first launch off the
+main thread; the singleton repository also initializes safely on demand under its
+mutex. Same seed version is byte-stable on reopen. Repair missing known rows;
+upgrades merge by ID, preserving favourites, notes/attribution and createdAt.
+Unknown newer seed version is not downgraded. Colliding user IDs fail rather than
+silently overwrite user content. No built-in deletion API is exposed.
+
+Seed copy is provisional bundled reflective text (architecture gives no exact copy),
+not founder-approved scripture or therapeutic guidance, and no AI content-generation
+feature. Root short preview is `I am grounded.`. Other previews: I welcome creativity.;
+I act with courage.; I choose kindness.; I speak with clarity.; I reflect with care.;
+I live with purpose. Founder may review wording separately without changing model.
+
+SettingsRepository stores activeCollectionId/favouritesOnly in a new Preferences
+DataStore (content_settings), leaving M2's position file/schema untouched. Missing/
+wrong-type keys use defaults; initialization persists defaults without resetting
+choices. Corrupt DataStore is replaced with empty preferences. I/O failures surface,
+not a claim of durable successful setting storage.

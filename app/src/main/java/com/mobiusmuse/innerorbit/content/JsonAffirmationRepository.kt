@@ -13,6 +13,7 @@ internal class JsonAffirmationRepository(
     private val storage: ContentStorage,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val reportRecovery: (String) -> Unit = {},
+    private val seed: (() -> ContentSeed)? = null,
 ) : AffirmationRepository {
     private val mutex = Mutex()
     private var initialized = false
@@ -24,7 +25,10 @@ internal class JsonAffirmationRepository(
     internal suspend fun transaction(change: (ContentSnapshot) -> ContentSnapshot): ContentSnapshot = withContext(io) {
         mutex.withLock {
             if (!initialized) {
-                mutable.value = load()
+                val loaded = load()
+                val seeded = seed?.let { SeedMerger.merge(loaded, it()) } ?: loaded
+                if (seeded != loaded) storage.commit(ContentJson.encode(seeded))
+                mutable.value = seeded
                 initialized = true
             }
             val previous = mutable.value
