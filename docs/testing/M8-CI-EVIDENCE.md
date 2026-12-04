@@ -8,7 +8,8 @@ M1–M7 founder-accepted. M8 physical RS4 visual gates pending; M9 unimplemented
 | (b) font/contrast/native renders | `62235aa` | [47324629090](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47324629090) | Failed test compilation (Robolectric getApplication generic API mismatch), no APK |
 | Failure diagnostics | `daca008` | [47324945986](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47324945986) | Reproduced same compile error; check annotations exposed exact cause |
 | Native test API correction | `a478e26` | [47325265203](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47325265203) | Success;321 JVM tests,12 native PNGs, font/license verified; code24 |
-| (c) motion/final polish | Commit introducing this file | Recorded after final verification | Pending at commit time |
+| (c) motion/final polish | `55906b1` | [47325651477](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47325651477) | Success;330 JVM tests,17 native PNGs; code25 |
+| Final artifact with bundled visual notices | `55ffc4386662bc0df544413717312758644fd32a` | [47325732658](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47325732658) | Success,2m37s;330 JVM tests,29 suites,0 failures/errors/skips;10 Python tests |
 
 Final M8 code25/name0.8.0-m8; packaged/source identity/version guard requires code>22.
 No toolchain/runtime dependency/permission change. Test-only Robolectric4.14.1 adds
@@ -35,3 +36,19 @@ Repository admin allowlist/retention remains founder check.
 See M8-device-checklist.md for material depth, low-opacity reading layer, small-font
 legibility on white/black/photo/video, actual smoothness and M1–M7 regressions. No
 physical/performance claim. Original founder/approved architecture docs unchanged.
+
+## Final verified download
+
+- [Download artifact15837324491](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47325732658/artifacts/15837324491),
+  mobius-inner-orbit-debug-apk,3,199,263-byte archive as reported by GitHub API.
+- Source `55ffc4386662bc0df544413717312758644fd32a`, job145016313029.
+- `app-debug.apk` SHA256 (CI annotation, not independently rehashed locally):
+  `a893f1d5e74611b8c5e76a6605b50c20ba6cfe130e8fb9f00c5470c773670c5f`.
+- APK code25/name0.8.0-m8, exact overlay/FGS/notifications/boot permissions,
+  font/full OFL bytes validated. Certificate matches pinned identity above.
+- 17+ off-device PNGs/README and full font/fixture notices staged under visuals/.
+  Agent cannot retrieve external Actions log/artifact-storage redirects in this
+  sandbox, so no local APK hash, visual inspection of exported PNGs or RS4 run is
+  claimed. Hosted tests/packaging/asset/permission assertions are the evidence.
+- Nonblocking warnings: setup-java v4 and Node20→24 migration notices. No permission
+  or runtime-dependency change was made to address unrelated toolchain warnings.

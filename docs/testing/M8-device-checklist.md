@@ -1,5 +1,10 @@
 # M8 RS4 visual refinement — physical results pending
 
+Final M8: code25/name0.8.0-m8, source55ffc43.
+[APK +17 off-device render previews](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47325732658/artifacts/15837324491).
+[CI/hash/certificate evidence](M8-CI-EVIDENCE.md). Install app-debug.apk over M7;
+do not uninstall or clear data. Confirm trusted origin/hash/certificate first.
+
 M7 founder-accepted: installation/explicit Enable, Previous/Next, screen-off/expanded
 pause and BOOT_COMPLETED recovery after reboot. These are founder observations,
 not agent-run tests. M8 only: no M9 beta readiness or later scope.
@@ -24,7 +29,7 @@ not agent-run tests. M8 only: no M9 beta readiness or later scope.
 - [ ] Test all seven seeds plus shortest/longest authored previews at min/default/max
       font/size and Android font/display scaling; no ellipsis, clipping or text under
       controls. Editor preview validation measures the same bundled typeface.
-- [ ] Review the artifact's12 native Robolectric renders over white/black/photo at
+- [ ] Review the artifact's12 static native Robolectric renders (plus5 motion frames) over white/black/photo at
      20/100% opacity as off-device references, NOT proof of RS4 contrast/legibility.
       Repeat those combinations physically, including50% opacity, moving video,
       detailed photos, bright outdoor light and low screen brightness.

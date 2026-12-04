@@ -111,3 +111,12 @@ This is a founder-observed device workaround, not a claim that all installer han
 have the same cause or that Play Protect has reviewed/approved our debug APK. No
 in-app disabling/bypass or security-setting automation is provided. Record any
 remaining failure instead of treating clean installation as update-persistence proof.
+
+## M8 visual review build
+
+Final M8 code25/name0.8.0-m8 is available in
+[artifact15837324491](https://github.com/Sami-rixx/Mobius-Inner-Orbit/actions/runs/47325732658/artifacts/15837324491).
+Use [M8-CI-EVIDENCE.md](M8-CI-EVIDENCE.md) to verify SHA256/certificate/source and
+[M8-device-checklist.md](M8-device-checklist.md) for physical checks. Keep the accepted
+M7 app/data installed and update in place. Artifact visuals/ contains17 off-device
+renders, not device screenshots. M8 physical acceptance pending; M9 remains deferred.
