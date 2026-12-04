@@ -15,6 +15,9 @@ import org.junit.rules.TemporaryFolder
 internal open class MemorySettings : SettingsRepository {
     override val settings = MutableStateFlow(ContentSettings())
     override suspend fun initialize() = Unit
+    override suspend fun setAppearance(setting: AppearanceSetting, value: Float) {
+        settings.value = settings.value.copy(appearance = settings.value.appearance.changed(setting, value))
+    }
     override suspend fun setActiveCollection(id: String) { settings.value = settings.value.copy(activeCollectionId = id) }
     override suspend fun setFavouritesOnly(enabled: Boolean) { settings.value = settings.value.copy(favouritesOnly = enabled) }
 }

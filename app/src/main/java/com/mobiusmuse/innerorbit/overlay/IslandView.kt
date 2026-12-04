@@ -16,12 +16,24 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import com.mobiusmuse.innerorbit.R
+import com.mobiusmuse.innerorbit.settings.IslandAppearance
+import android.util.TypedValue
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
 /** One custom-drawn surface; native expanded text/button children stay inside its actual window. */
 internal class IslandView(context: Context, initialContent: IslandContent) : FrameLayout(context) {
+    private var appearance = IslandAppearance()
+    fun setAppearance(value: IslandAppearance) {
+        appearance = value.safe()
+        backgroundPaint.alpha = (appearance.opacity * 255).toInt()
+        listOf(collapseButton, workshopButton).forEach {
+            it.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.argb(
+                (appearance.opacity * 255).toInt(), 7, 26, 77))
+        }
+        refreshTypography()
+    }
     private var thought = initialContent.shortText
     private val collectionText = TextView(context).apply {
         text = initialContent.collectionName
@@ -94,13 +106,13 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
-    fun collapsedSize(): Pair<Int, Int> {
-        val naturalWidth = ceil(textPaint.measureText(thought) + 24 * density).toInt()
-        return max(dp(88), min(dp(240), naturalWidth)) to dp(36)
+    fun collapsedSize(maxWidth: Int = Int.MAX_VALUE, maxHeight: Int = Int.MAX_VALUE): Pair<Int, Int> {
+        val size = IslandSizing.collapsed(density, appearance.sizeScale, textPaint.measureText(thought), maxWidth, maxHeight)
+        return size.width to size.height
     }
 
     fun expandedSize(maxWidth: Int, maxHeight: Int): Pair<Int, Int> {
-        val size = IslandSurfaceGeometry.expandedSize(density, maxWidth, maxHeight)
+        val size = IslandSurfaceGeometry.expandedSize(density * appearance.sizeScale, maxWidth, maxHeight)
         targetCardWidth = size.width
         targetCardHeight = size.height
         return targetCardWidth to targetCardHeight
@@ -262,13 +274,18 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
     }
 
     fun refreshTypography() {
-        textPaint.textSize = 13 * resources.displayMetrics.scaledDensity
+        fun pixels(base: Float) = IslandSizing.fontPixels(density, resources.displayMetrics.scaledDensity, appearance.fontScale, base)
+        textPaint.textSize = pixels(13f)
+        collectionText.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels(12f))
+        affirmationText.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels(16f))
+        collapseButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels(14f))
+        workshopButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels(14f))
         requestLayout()
         invalidate()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val (desiredWidth, desiredHeight) = collapsedSize()
+        val (desiredWidth, desiredHeight) = collapsedSize(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
         setMeasuredDimension(resolveSize(desiredWidth, widthMeasureSpec), resolveSize(desiredHeight, heightMeasureSpec))
         card.measure(MeasureSpec.makeMeasureSpec(targetCardWidth.coerceAtLeast(1), MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(targetCardHeight.coerceAtLeast(1), MeasureSpec.EXACTLY))
@@ -286,7 +303,11 @@ internal class IslandView(context: Context, initialContent: IslandContent) : Fra
         val radius = cornerRadius()
         canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), radius, radius, backgroundPaint)
         textPaint.alpha = ((1 - reveal) * 255).toInt()
+        val requested = textPaint.textSize
+        textPaint.textSize = IslandSizing.fittedFont(requested, textPaint.measureText(thought),
+            (width - dp(24)).toFloat(), (height - dp(8)).toFloat(), density)
         val metrics = textPaint.fontMetrics
         canvas.drawText(thought, width / 2f, height / 2f - (metrics.ascent + metrics.descent) / 2, textPaint)
+        textPaint.textSize = requested
     }
 }

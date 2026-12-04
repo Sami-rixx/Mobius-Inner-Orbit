@@ -33,6 +33,7 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
     private val back = Button(activity).apply { text = "Back"; setOnClickListener { requestBack() } }
     private var lastRoute: WorkshopRoute? = null
     private var editorViews = false
+    private var appearanceControls: AppearanceControls? = null
     private var permissionText: TextView? = null
     private var permissionSummary = "Checking permissions…"
     fun permissions(overlay: Boolean, notifications: Boolean) {
@@ -91,10 +92,13 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
         back.visibility = if (state.route.page == WorkshopPage.HOME) View.GONE else View.VISIBLE
         back.isEnabled = !state.busy
         feedback.text = state.error ?: if (state.busy) "Saving…" else ""
+        if (state.route.page == WorkshopPage.SETTINGS && lastRoute == state.route && appearanceControls != null) {
+            appearanceControls?.render(state.settings.appearance); return
+        }
         if (editorViews && lastRoute == state.route && state.loaded) {
             formViews.forEach { it.isEnabled = !state.busy }; return
         }
-        body.removeAllViews(); permissionText = null; formViews.clear(); editorViews = false; lastRoute = state.route
+        body.removeAllViews(); appearanceControls = null; permissionText = null; formViews.clear(); editorViews = false; lastRoute = state.route
         if (!state.loaded) { label("Loading local thoughts…"); return }
         when (state.route.page) {
             WorkshopPage.HOME -> {
@@ -139,6 +143,7 @@ internal class WorkshopScreen(private val activity: Activity, private val store:
                 button("Manage overlay permission") { onFixOverlay() }
                 button("Manage notification permission") { onFixNotifications() }
                 label("Notification denial does not block the foreground service. Its notification may be absent from the drawer; Android still exposes the active service in system interfaces.", 14f)
+                appearanceControls = AppearanceControls(activity, body, store).also { it.render(state.settings.appearance) }
                 label("Private by design · offline · no analytics or app inspection", 14f)
             }
             WorkshopPage.COLLECTION_FORM -> {

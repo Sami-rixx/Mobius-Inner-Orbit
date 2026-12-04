@@ -18,7 +18,7 @@ import com.mobiusmuse.innerorbit.R
 import com.mobiusmuse.innerorbit.MainActivity
 import com.mobiusmuse.innerorbit.OrbitApplication
 import com.mobiusmuse.innerorbit.content.observeContent
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collect
 import com.mobiusmuse.innerorbit.notification.OrbitNotification
@@ -121,6 +121,7 @@ class OverlayService : Service() {
                 return
             }
             controller = IslandWindowController(this, saved, IslandContent.from(this, selected),
+                initialAppearance = settings.appearance,
                 onSettled = { PositionPersistence.save(applicationContext, it) },
                 onFailure = { fail(getString(R.string.overlay_failed), it) },
                 onPresentation = { OverlayRuntime.publishPresentation(it) },
@@ -137,9 +138,12 @@ class OverlayService : Service() {
             controller?.show()
             OverlayRuntime.publish(OverlayRuntime.Phase.ON)
             Log.i(TAG, "Repository content attached; foreground service active")
-            observeContent(graph.affirmations, graph.settings)
-                .map { IslandContent.from(this, it) }
-                .collect { controller?.updateContent(it) }
+            combine(observeContent(graph.affirmations, graph.settings), graph.settings.settings) { selectedContent, preferences ->
+                IslandContent.from(this, selectedContent) to preferences.appearance
+            }.collect { (content, appearance) ->
+                controller?.updateAppearance(appearance)
+                controller?.updateContent(content)
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {

@@ -14,6 +14,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
+import com.mobiusmuse.innerorbit.settings.IslandAppearance
 import com.mobiusmuse.innerorbit.position.DisplayConfiguration
 import com.mobiusmuse.innerorbit.position.IslandPosition
 import com.mobiusmuse.innerorbit.position.PositionRestoration
@@ -28,6 +29,7 @@ internal class IslandWindowController(
     private val onFailure: (RuntimeException) -> Unit,
     private val onPresentation: (IslandPresentation.State) -> Unit = {},
     private val onOpenWorkshop: () -> Unit = {},
+    initialAppearance: IslandAppearance = IslandAppearance(),
 ) : IslandView.DragListener {
     private val context = if (Build.VERSION.SDK_INT >= 30) {
         val display = serviceContext.getSystemService(DisplayManager::class.java)
@@ -37,6 +39,8 @@ internal class IslandWindowController(
     } else serviceContext
     private val manager = context.getSystemService(WindowManager::class.java)
     private var view: IslandView? = null
+    private var appearance = initialAppearance.safe()
+    private var pendingAppearance: IslandAppearance? = null
     private var content = initialContent
     private var pendingContent: IslandContent? = null
     private val presentation = IslandPresentation()
@@ -62,6 +66,7 @@ internal class IslandWindowController(
     fun show() {
         if (view != null) return
         val island = IslandView(context, content).apply {
+            setAppearance(appearance)
             dragListener = this@IslandWindowController
             onCollapse = { setExpanded(false) }
             onExpand = { setExpanded(true) }
@@ -80,18 +85,33 @@ internal class IslandWindowController(
         applyPendingContent()
     }
 
+    fun updateAppearance(next: IslandAppearance) {
+        if (next.safe() == (pendingAppearance ?: appearance)) return
+        pendingAppearance = next.safe()
+        applyPendingContent()
+    }
+    private fun collapsedSize(island: IslandView) = island.collapsedSize(
+        (safe.right - safe.left - 2 * margin).coerceAtLeast(1),
+        (safe.bottom - safe.top - 2 * margin).coerceAtLeast(1))
+
     private fun applyPendingContent() {
         val island = view ?: return
         if (island.isGestureActive || presentation.isTransitioning) return
-        val next = pendingContent ?: return
-        pendingContent = null
-        if (next == content) return
-        content = next
-        island.setContent(next)
+        val next = pendingContent
+        val style = pendingAppearance
+        if ((next == null || next == content) && style == null) { pendingContent = null; return }
+        pendingContent = null; pendingAppearance = null
+        if (next != null) { content = next; island.setContent(next) }
+        if (style != null) { appearance = style; island.setAppearance(style) }
         val home = collapsedHome ?: currentPosition() ?: return
-        val size = island.collapsedSize()
+        val size = collapsedSize(island)
         collapsedHome = IslandGeometry.snap(safe, home.copy(width = size.first, height = size.second), preferredEdge, margin)
         if (!presentation.isExpanded) applyBounds(checkNotNull(collapsedHome))
+        else if (style != null) {
+            val expanded = island.expandedSize((safe.right - safe.left - 2 * margin).coerceAtLeast(1),
+                (safe.bottom - safe.top - 2 * margin).coerceAtLeast(1))
+            applyBounds(IslandGeometry.snap(safe, home.copy(width = expanded.first, height = expanded.second), preferredEdge, margin))
+        }
         // Native expanded text relayouts in the existing bounded card; no automatic expansion/collapse.
     }
 

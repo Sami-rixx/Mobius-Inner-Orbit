@@ -129,5 +129,14 @@ internal class WorkshopStore(
             } finally { mutable.value = mutable.value.copy(busy = false) }
         }
     }
+    private val appearanceWrites = mutableMapOf<com.mobiusmuse.innerorbit.settings.AppearanceSetting, kotlinx.coroutines.Job>()
+    fun setAppearance(setting: com.mobiusmuse.innerorbit.settings.AppearanceSetting, value: Float) {
+        appearanceWrites.remove(setting)?.cancel()
+        appearanceWrites[setting] = scope.launch {
+            try { settingsRepository.setAppearance(setting, value)
+            } catch (cancelled: CancellationException) { throw cancelled
+            } catch (_: Exception) { error("Setting could not be saved. Retry; the last durable value remains active.") }
+        }
+    }
     fun close() { scope.cancel() }
 }

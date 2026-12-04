@@ -57,4 +57,25 @@ class DataStoreSettingsRepositoryTest {
     @Test fun blankCollectionCannotBePersisted() = runBlocking {
         try { repository().setActiveCollection(" "); fail("Expected validation") } catch (_: IllegalArgumentException) { }
     }
+    @Test fun appearanceSurvivesReopenWithoutChangingContentSettings() = runBlocking {
+        val repo = repository(); repo.setActiveCollection("mine"); repo.setFavouritesOnly(true)
+        repo.setAppearance(AppearanceSetting.OPACITY, .45f); repo.setAppearance(AppearanceSetting.SIZE, 1.2f)
+        repo.setAppearance(AppearanceSetting.FONT, .9f)
+        scopes.last().coroutineContext[Job]?.cancelAndJoin()
+        val reopened = repository(); reopened.initialize(); val value = reopened.settings.first()
+        assertEquals(IslandAppearance(.45f, 1.2f, .9f), value.appearance)
+        assertEquals("mine", value.activeCollectionId); assertTrue(value.favouritesOnly)
+    }
+    @Test fun invalidAppearanceWritesAreNormalizedBeforePublication() = runBlocking {
+        val repo = repository(); repo.setAppearance(AppearanceSetting.OPACITY, Float.NaN)
+        repo.setAppearance(AppearanceSetting.SIZE, -100f); repo.setAppearance(AppearanceSetting.FONT, 900f)
+        assertEquals(IslandAppearance(1f, .85f, 1.2f), repo.settings.first().appearance)
+    }
+    @Test fun malformedStoredAppearanceUsesBoundedDefaults() {
+        val values = mutablePreferencesOf(stringPreferencesKey("opacity") to "wrong",
+            androidx.datastore.preferences.core.floatPreferencesKey("sizeScale") to Float.POSITIVE_INFINITY,
+            androidx.datastore.preferences.core.floatPreferencesKey("fontScale") to -100f)
+        assertEquals(IslandAppearance(1f, 1f, .85f), DataStoreSettingsRepository.decode(values).appearance)
+    }
+
 }
