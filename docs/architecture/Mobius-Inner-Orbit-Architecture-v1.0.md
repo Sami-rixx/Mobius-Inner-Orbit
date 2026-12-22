@@ -927,3 +927,67 @@ Document architectural decisions and test evidence in the repository.
 ---
 
 **End of Architecture Document — Möbius Muse / Inner Orbit v1.0**
+
+
+## M9 implementation and Beta review addendum — 2026-12-03
+
+The preceding approved product/architecture baseline is retained. M1–M8 are now
+founder-accepted on itel RS4/Android13; M9 is implemented pending final physical
+Beta acceptance. No feature expansion, real-time blur or runtime dependency added.
+
+### Final visual/accessibility implementation
+
+M8 permanent simulated-glass foundation is native Custom View, cached gradients/
+paths, restrained top lip/rim/specular/bottom shadow and localized reading-opacity
+floor. Bundled unmodified Source Serif4 SmText Regular at13sp default; full SIL OFL
+packaged. One270ms monotonic non-spring bounds transition; static idle/no blur.
+Founder accepted depth/legibility/contrast/smoothness and preserved M1–M7.
+Workshop now shares Deep Muse Blue#0A2463, warm white#F7F5EE and gold#E8CE91,
+serif headings, sans body,48dp-minimum native controls, outlined quiet button
+surfaces and spacing. Existing navigation/editor/live DataStore behavior retained.
+Native names/labelFor/headings/live regions/TalkBack click/long-click routes reviewed.
+No accessibility service. Expanded navigation buttons48×48dp at normal bounds.
+Collapsed34–36dp is an intentional minimum-target exception required by the tiny
+island architecture; constrained safe areas may reduce other targets. Never create
+an invisible larger touch region. Physical TalkBack/font/display scaling is a Beta
+gate, not asserted from Robolectric or declared universally WCAG-compliant.
+
+### Data/lifecycle and privacy policy
+
+One application-owned JSON repository with Mutex transactions and disk-before-
+StateFlow publication.5MiB bounded read/write limit; writes rejected before backup
+rotation when oversized. Same-directory temp file, file descriptor fsync, backup
+rotation then atomic primary rename, no non-atomic fallback. Corrupt/oversized
+primary checks valid backup; invalid pairs quarantined raw before empty reseeding.
+Future schema is refused without downgrade; real I/O/permission/restore errors
+propagate rather than silently reseed. Failed rename retains old state and temp
+cleanup. No directory fsync: do not promise survival of every abrupt power loss or
+OEM/filesystem failure. Backup is the last committed snapshot, not an export or
+multi-version history. App-private/no OS backup; uninstall clears user data.
+Explicit service commands serialize persisted intent; attachment cancellation/
+single controller and final enabled-intent check guard rapid toggles. JVM tests
+exercise command order/faults, not real OEM WindowManager teardown; physical stress
+and upgrade checks remain mandatory.
+
+The founder explicitly resolved M9's initial three-permission wording in favour of
+preserving M7 reboot recovery: final exact policy is **four**, SYSTEM_ALERT_WINDOW,
+FOREGROUND_SERVICE, POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED. No INTERNET,
+analytics/telemetry/account, usage/accessibility/capture or wakelock. CI checks both
+packaged permission sets, scoped first-party APIs, resolved runtime dependencies
+and known tracker DEX signatures; static scans are not an absolute proof against
+all possible obfuscated/custom behavior. No runtime network/font-provider path.
+
+### Release boundary and evidence
+
+Code28/name0.9.0-m9-beta builds both debug and non-debuggable release. Release retains
+same established development signer/package for in-place direct-beta upgrades;
+no new production/Play signing identity or app-store certification claimed.
+Minify/resource shrinking disabled to keep release aligned with tested code/font.
+CI verifies each APK/cert/version/font/license/privacy/permission set and release
+manifest flags; debug JVM/native tests cover sources shared with release. APKs,
+checksums/reports and20+ off-device render PNGs are artifacts, not tracked binaries.
+See ../testing/RELEASE.md, ../testing/M9-CI-EVIDENCE.md and
+../testing/M9-device-checklist.md. M9 acceptance requires founder physical results,
+including upgrade/data retention, TalkBack, rapid toggles, measured idle/memory/
+battery and overnight/OEM recovery. API35+ boot remains deferred/manual; target33
+and primary Android13 support are not a claim of modern Play target compliance.
